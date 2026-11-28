@@ -12,6 +12,7 @@ Safety has 3 layers (defence in depth):
 """
 
 import json
+import os
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -25,11 +26,17 @@ from psycopg import sql as pgsql
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 
+import untrusted  # prompt-injection / data-poisoning defences (roundB/untrusted.py)
+
 # --- settings -----------------------------------------------------------
 # No password here: libpq reads it from %APPDATA%\postgresql\pgpass.conf
 DSN = "host=localhost port=5432 dbname=skysea user=agent_ro application_name=askskysea"
-ALLOWED_SCHEMAS = {"gold", "bi"}
+# Extra schemas only for lessons, e.g. ASKSKYSEA_EXTRA_SCHEMAS=lab (prompt-injection lab)
+ALLOWED_SCHEMAS = {"gold", "bi"} | {s for s in os.environ.get("ASKSKYSEA_EXTRA_SCHEMAS", "").split(",") if s}
 MAX_ROWS = 200
+# Defences for UNTRUSTED columns: on unless ASKSKYSEA_UNTRUSTED_GUARD=0 (only for before/after tests)
+GUARD_ON = os.environ.get("ASKSKYSEA_UNTRUSTED_GUARD", "1") != "0"
+_UNTRUSTED: dict | None = None  # loaded on first use from column comments
 LOG_FILE = Path(__file__).resolve().parent.parent / "logs" / "queries.jsonl"
 
 server = MCPServer(
@@ -154,9 +161,18 @@ def run_query(sql: str) -> str:
     ms = round((time.perf_counter() - t0) * 1000)
     truncated = len(rows) > MAX_ROWS
     rows = rows[:MAX_ROWS]
-    _log({"sql": sql, "status": "ok", "rows": len(rows), "truncated": truncated, "ms": ms})
     note = f"\n(showing first {MAX_ROWS} rows only - aggregate or filter more)" if truncated else ""
-    return _as_table(cols, rows) + note
+    banner, hits, flag_log = "", [], []
+    if GUARD_ON:
+        global _UNTRUSTED
+        if _UNTRUSTED is None:
+            _UNTRUSTED = untrusted.load_untrusted(_fetch, ALLOWED_SCHEMAS)
+        hits = untrusted.touched(sql, _UNTRUSTED)
+        if hits:
+            cols, rows, banner, flag_log = untrusted.protect(cols, rows, hits)
+    _log({"sql": sql, "status": "ok", "rows": len(rows), "truncated": truncated, "ms": ms,
+          **({"untrusted": hits, "flags": flag_log} if hits else {})})
+    return banner + _as_table(cols, rows) + note
 
 
 # --- Round B: specific tools (tested SQL behind each button) ----------------
