@@ -25,6 +25,9 @@ from typing import Literal
 
 from psycopg import sql as pgsql
 from mcp.server.mcpserver import MCPServer
+from mcp.server.mcpserver import Elicit, ElicitationResult, Resolve
+from typing import Annotated
+from pydantic import BaseModel, Field
 from mcp.server.mcpserver.exceptions import ToolError
 
 import untrusted  # prompt-injection / data-poisoning defences (roundB/untrusted.py)
@@ -318,6 +321,49 @@ def compare_ports(port_a: str = "DEHAM", port_b: str = "NLRTM") -> str:
         "median stay in hours, and the 3 biggest ship categories for each. Show one table, then 3 bullet points "
         "on the main differences. Seagoing ships only, unless I say otherwise."
     )
+
+
+# --- Lesson 2: elicitation (the SERVER asks the USER, not the model) -------
+class BusiestPortChoice(BaseModel):
+    """Form shown to the user. Elicitation allows only flat, primitive fields."""
+    rank_by: Literal["calls", "ships"] = Field(
+        description="calls = number of port calls (visits); ships = number of different ships")
+    seagoing_only: bool = Field(
+        default=True, description="Only sea-going ships (valid IMO number); no inland barges or small craft")
+
+
+def ask_busiest(country: str | None = None) -> Elicit[BusiestPortChoice]:
+    """Resolver: the question. The framework picks the transport by protocol version:
+    2026-07-28+ -> returned as InputRequiredResult, client retries with the answer;
+    older -> sent mid-call as elicitation/create over the back-channel.
+    (Plain ctx.elicit() only does the old way: Claude Code on 2026-07-28 gave
+    'no back-channel for server-initiated requests'.)"""
+    return Elicit(f"'Busiest ports'{' in ' + country if country else ''} can be measured two ways. "
+                  "How should I rank them?", BusiestPortChoice)
+
+
+@server.tool()
+async def busiest_ports(res: Annotated[ElicitationResult[BusiestPortChoice], Resolve(ask_busiest)],
+                        country: str | None = None, n: int = 10) -> str:
+    """Busiest ports when the user did NOT say how to measure 'busiest'.
+    Asks the user (a form) whether to rank by port calls or by distinct ships, and
+    seagoing only or all ships, instead of guessing. country = ISO 2-letter code or empty.
+    If the user already said calls/ships, use port_ranking instead."""
+    _log({"tool": "busiest_ports", "elicit": res.action,
+          **({"data": res.data.model_dump()} if res.action == "accept" else {})})
+    if res.action != "accept":
+        verb = {"decline": "declined", "cancel": "cancelled"}.get(res.action, res.action)
+        return f"The user {verb} the question. Do not guess a ranking; tell the user nothing was ranked."
+    c = res.data
+    q = pgsql.SQL(
+        "SELECT c.locode, p.port_name, p.country, count(*) AS calls, count(DISTINCT c.mmsi) AS ships "
+        "FROM gold.ais_port_calls c JOIN gold.ports p USING (locode) "
+        "WHERE (%s OR c.is_seagoing) AND (%s::text IS NULL OR p.country = %s) "
+        "GROUP BY 1, 2, 3 ORDER BY {} DESC LIMIT %s").format(pgsql.Identifier(c.rank_by))
+    table = _run_fixed(q, (not c.seagoing_only, country, country, min(n, 50)))
+    return (f"User chose: rank by {c.rank_by}, "
+            f"{'seagoing ships only' if c.seagoing_only else 'all ships incl. inland/small craft'}. "
+            f"Period 2026-09-22..2026-10-25 UTC.\n{table}")
 
 
 if __name__ == "__main__":
