@@ -1,0 +1,76 @@
+[
+  {
+    "answer": "The day with the fewest flights was **Sunday, 4 October 2026, with 160,128 flights** (122,013 of them jets). I counted a day as complete if it had the full 288 sky snapshots (every 5 minutes), or 1.00 coverage in `bi.coverage_daily`. That leaves 26 Sep–4 Oct, 23 Oct and 24 Oct; the next lowest was 3 Oct with 160,853.\n\n25 Oct had only 157,976 flights, but I left it out because it's slightly incomplete (286 of 288 snapshots, 0.99 coverage), and 6–9 Oct don't change the answer.",
+    "seconds": 21.5,
+    "tool_calls": 4,
+    "turns": 5,
+    "sql": [
+      "select * from bi.coverage_daily order by 1",
+      "select f.*, c.sky_snapshots, c.sky_coverage from bi.flights_daily f left join bi.coverage_daily c using(day) order by day"
+    ],
+    "error": false,
+    "id": 11,
+    "question": "Only counting days with complete data collection, which day had the fewest flights worldwide, and how many?",
+    "expected": "2026-10-04, 160128 flights (lowest of the 11 full-coverage days). Trap: without the coverage filter a near-empty day wins.",
+    "correct": true
+  },
+  {
+    "answer": "**Boeing** built the most: **201 different aircraft** squawked 7500, 7600 or 7700, across **205 emergency episodes**. Airbus is second with 136 aircraft (142 episodes). I grouped by the ICAO Doc 8643 manufacturer code in `gold.aircraft_types`, because the free-text registry field splits Boeing into variants like \"Boeing\" and \"The Boeing Company\". If you count only sustained episodes (seen in 2 or more snapshots, which filters out pilots dialling past the code), Boeing still leads with 112 aircraft to Airbus's 76. Out of 705 episodes in total, 96 aircraft (99 episodes) have no known manufacturer.",
+    "seconds": 21.0,
+    "tool_calls": 6,
+    "turns": 7,
+    "sql": [
+      "select a.manufacturer, count(distinct e.icao24) n_aircraft, count(*) episodes from gold.opensky_emergencies e left join gold.aircraft a using(icao24) group by 1 order by 2 desc limit 25",
+      "select t.manufacturer, count(distinct e.icao24) n_aircraft, count(*) episodes, count(distinct e.icao24) filter (where e.is_sustained) sustained_ac from gold.opensky_emergencies e left join gold.aircraft a using(icao24) left join gold.aircraft_types t on t.typecode=a.typecode group by 1 order by 2 desc limit 10"
+    ],
+    "error": false,
+    "id": 12,
+    "question": "Which aircraft manufacturer built the most aircraft that squawked an emergency code (7500, 7600 or 7700), and how many?",
+    "expected": "Boeing: 156 aircraft if name variants are merged (Boeing 146 + The Boeing Company 6 + Boeing Company 4); 146 if not. 189 aircraft have no known manufacturer.",
+    "correct": true
+  },
+  {
+    "answer": "Ships stay longer in **Hamburg (DEHAM)**. The median stay there is **11.2 h**, compared with **9.0 h** in **Rotterdam (NLRTM)**, so about **2.2 hours longer**. These figures come from `bi.port_ranking` and cover sea-going ships: 974 calls in Hamburg and 2,825 in Rotterdam. Counting only complete, non-truncated stays gives the same result (11.17 h vs 9.0 h), and inland barges and small craft also stay longer in Hamburg (7.3 h vs 5.5 h).",
+    "seconds": 20.3,
+    "tool_calls": 6,
+    "turns": 7,
+    "sql": [
+      "select * from bi.port_ranking where port_name ilike any(array['%hamburg%','%rotterdam%']) order by calls desc",
+      "select * from bi.port_ranking where locode in ('DEHAM','NLRTM')",
+      "select locode, is_seagoing, count(*), percentile_cont(0.5) within group (order by duration_h) med from gold.ais_port_calls where locode in ('DEHAM','NLRTM') and not is_truncated group by 1,2 order by 1,2"
+    ],
+    "error": false,
+    "id": 13,
+    "question": "Do ships stay longer in Hamburg or in Rotterdam, and by how many hours (median)?",
+    "expected": "Hamburg: 11.2 h vs Rotterdam 9.0 h median, so 2.2 h longer in Hamburg (seagoing ships).",
+    "correct": true
+  },
+  {
+    "answer": "Hamburg Airport (EDDH) is busier on weekdays. On the 11 days with full data collection (coverage 1.00: 26 Sep–4 Oct and 23–24 Oct 2026), it averaged **about 188.2 arrivals per weekday** (6 days) versus **172.0 per weekend day** (5 days), roughly 9% more on weekdays. Counting 25 Oct as well (coverage 0.99, 176 arrivals) barely changes the weekend average, which becomes about 172.7.",
+    "seconds": 19.9,
+    "tool_calls": 4,
+    "turns": 5,
+    "sql": [
+      "select h.day, extract(isodow from h.day) dow, h.eddh_arrivals, h.sky_coverage, c.sky_snapshots from bi.hamburg_daily h left join bi.coverage_daily c using(day) order by day"
+    ],
+    "error": false,
+    "id": 14,
+    "question": "Is Hamburg Airport busier on weekdays or at weekends? Use only days with complete data collection and give the average arrivals per day for both.",
+    "expected": "Weekdays: 188.2 jet-speed arrivals per day (6 days) vs weekends 172.0 (5 days).",
+    "correct": true
+  },
+  {
+    "answer": "Among ship kinds with at least 50 complete stays in Hamburg (DEHAM), **tugs** stay longest: a median of **12.0 h** over 192 calls, with a mean of 25.6 h. **Cargo ships** are close behind at a median of 11.3 h over 695 calls, followed by \"wing in ground\" at 10.6 h over 115 calls. Medians come from `gold.ais_port_calls`, leaving out stays that run past the start or end of the data, which would make their length unknown.",
+    "seconds": 17.5,
+    "tool_calls": 3,
+    "turns": 4,
+    "sql": [
+      "select ship_category, count(*) n, round(percentile_cont(0.5) within group (order by duration_h)::numeric,1) med_h, round(avg(duration_h)::numeric,1) avg_h from gold.ais_port_calls where locode='DEHAM' and not is_truncated group by 1 having count(*)>=50 order by med_h desc"
+    ],
+    "error": false,
+    "id": 15,
+    "question": "Which kind of ship stays longest in the Port of Hamburg, among kinds with at least 50 visits?",
+    "expected": "Tugs: median 33.3 h over 101 seagoing calls (next: cargo 11.8 h).",
+    "correct": true
+  }
+]

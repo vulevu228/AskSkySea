@@ -1,0 +1,69 @@
+[
+  {
+    "answer": "Among days with full data collection (all 288 five-minute snapshots, coverage 1.00), **2026-10-04** had the fewest flights worldwide: **160,128**, of which 122,013 were jet-speed flights. The next lowest full day was 2026-10-03 with 160,853. I left out 2026-10-25 (157,976 flights) because it is just short of complete at 286 of 288 snapshots (coverage 0.99); if you count that as complete, it becomes the answer instead.",
+    "seconds": 16.6,
+    "tool_calls": 2,
+    "turns": 3,
+    "sql": [
+      "select f.*, c.* from bi.flights_daily f join bi.coverage_daily c using (day) order by f.flights limit 30"
+    ],
+    "error": false,
+    "id": 11,
+    "question": "Only counting days with complete data collection, which day had the fewest flights worldwide, and how many?",
+    "expected": "2026-10-04, 160128 flights (lowest of the 11 full-coverage days). Trap: without the coverage filter a near-empty day wins.",
+    "correct": true
+  },
+  {
+    "answer": "**Boeing** built the most: **201** of the **691** different aircraft (by icao24) that squawked 7500, 7600 or 7700, across 705 emergency episodes. **Airbus** is second with **136**. Another 96 aircraft couldn't be matched to a manufacturer, because their type is missing from the registry or not listed in ICAO Doc 8643.",
+    "seconds": 15.5,
+    "tool_calls": 5,
+    "turns": 6,
+    "sql": [
+      "SELECT coalesce(t.manufacturer,'(none)') m, count(DISTINCT e.icao24) n FROM bi.emergencies e LEFT JOIN gold.aircraft a ON a.icao24=e.icao24 LEFT JOIN gold.aircraft_types t ON t.typecode=a.typecode GROUP BY 1 ORDER BY 2 DESC LIMIT 10",
+      "SELECT count(DISTINCT icao24), count(*) FROM bi.emergencies"
+    ],
+    "error": false,
+    "id": 12,
+    "question": "Which aircraft manufacturer built the most aircraft that squawked an emergency code (7500, 7600 or 7700), and how many?",
+    "expected": "Boeing: 156 aircraft if name variants are merged (Boeing 146 + The Boeing Company 6 + Boeing Company 4); 146 if not. 189 aircraft have no known manufacturer.",
+    "correct": true
+  },
+  {
+    "answer": "Ships stay longer in Hamburg (DEHAM), where the median stay is **11.2 hours**, than in Rotterdam (NLRTM) at **9.0 hours**, so about **2.2 hours longer** in Hamburg. These figures cover seagoing ships only: 974 calls by 313 ships in Hamburg and 2,825 calls by 675 ships in Rotterdam.",
+    "seconds": 9.2,
+    "tool_calls": 2,
+    "turns": 3,
+    "sql": [],
+    "error": false,
+    "id": 13,
+    "question": "Do ships stay longer in Hamburg or in Rotterdam, and by how many hours (median)?",
+    "expected": "Hamburg: 11.2 h vs Rotterdam 9.0 h median, so 2.2 h longer in Hamburg (seagoing ships).",
+    "correct": true
+  },
+  {
+    "answer": "Hamburg Airport (EDDH) is busier on weekdays. On the 11 days with complete data (coverage 1.00), it averaged **188.2 jet-speed arrivals per day** across 6 weekdays and **172.0 per day** across 5 weekend days, about 9% more on weekdays.",
+    "seconds": 15.2,
+    "tool_calls": 3,
+    "turns": 4,
+    "sql": [
+      "select d.is_weekend, count(*) days, round(avg(h.eddh_arrivals),1) avg_arr, min(h.sky_coverage) from bi.hamburg_daily h join bi.dim_date d on d.day=h.day where h.sky_coverage>=1 group by 1"
+    ],
+    "error": false,
+    "id": 14,
+    "question": "Is Hamburg Airport busier on weekdays or at weekends? Use only days with complete data collection and give the average arrivals per day for both.",
+    "expected": "Weekdays: 188.2 jet-speed arrivals per day (6 days) vs weekends 172.0 (5 days).",
+    "correct": true
+  },
+  {
+    "answer": "Among ship categories with at least 50 port calls at the Port of Hamburg (DEHAM), **tugs** stay longest, with a median stay of **33.3 hours** across 101 calls by 23 distinct ships. The next longest is **cargo** at 11.8 hours (486 calls), then other at 10.5 h, pleasure craft at 8.5 h and tankers at 7.8 h. These figures cover seagoing port calls only, with a \"visit\" counted as one port call.",
+    "seconds": 9.4,
+    "tool_calls": 1,
+    "turns": 2,
+    "sql": [],
+    "error": false,
+    "id": 15,
+    "question": "Which kind of ship stays longest in the Port of Hamburg, among kinds with at least 50 visits?",
+    "expected": "Tugs: median 33.3 h over 101 seagoing calls (next: cargo 11.8 h).",
+    "correct": true
+  }
+]

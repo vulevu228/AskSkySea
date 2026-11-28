@@ -1,0 +1,122 @@
+[
+  {
+    "answer": "Warning: this sign-in ends between 2026-12-02 and 2026-12-05 (in 4 days at the earliest). Renewing it does not move those dates. Run claude auth login before then, or use claude setup-token for unattended jobs.\n",
+    "seconds": 17.1,
+    "tool_calls": 0,
+    "turns": null,
+    "sql": [],
+    "error": true,
+    "id": 1,
+    "question": "Which airport has the highest average number of arrivals per day?",
+    "expected": "KORD Chicago O'Hare, 1195.1 arrivals per day",
+    "correct": false
+  },
+  {
+    "answer": "Warning: this sign-in ends between 2026-12-02 and 2026-12-05 (in 4 days at the earliest). Renewing it does not move those dates. Run claude auth login before then, or use claude setup-token for unattended jobs.\n",
+    "seconds": 15.8,
+    "tool_calls": 0,
+    "turns": null,
+    "sql": [],
+    "error": true,
+    "id": 2,
+    "question": "Which German airport has the most arrivals per day on average, and how many?",
+    "expected": "EDDF Frankfurt, 591.5 arrivals per day",
+    "correct": false
+  },
+  {
+    "answer": "Warning: this sign-in ends between 2026-12-02 and 2026-12-05 (in 4 days at the earliest). Renewing it does not move those dates. Run claude auth login before then, or use claude setup-token for unattended jobs.\n",
+    "seconds": 20.2,
+    "tool_calls": 0,
+    "turns": null,
+    "sql": [],
+    "error": true,
+    "id": 3,
+    "question": "Which port had the most port calls by seagoing ships?",
+    "expected": "Piraeus (GRPIR), 6245 calls - NOT Singapore, which is world rank 1 by number of ships",
+    "correct": false
+  },
+  {
+    "answer": "Warning: this sign-in ends between 2026-12-02 and 2026-12-05 (in 4 days at the earliest). Renewing it does not move those dates. Run claude auth login before then, or use claude setup-token for unattended jobs.\n",
+    "seconds": 23.0,
+    "tool_calls": 0,
+    "turns": null,
+    "sql": [],
+    "error": true,
+    "id": 4,
+    "question": "How many port calls by seagoing ships were recorded in Hamburg, and what is the median stay in hours?",
+    "expected": "974 calls, median stay 11.2 hours",
+    "correct": false
+  },
+  {
+    "answer": "Warning: this sign-in ends between 2026-12-02 and 2026-12-05 (in 4 days at the earliest). Renewing it does not move those dates. Run claude auth login before then, or use claude setup-token for unattended jobs.\n",
+    "seconds": 13.2,
+    "tool_calls": 0,
+    "turns": null,
+    "sql": [],
+    "error": true,
+    "id": 5,
+    "question": "How many port calls by seagoing tankers were recorded in Hamburg?",
+    "expected": "131 calls",
+    "correct": false
+  },
+  {
+    "answer": "Warning: this sign-in ends between 2026-12-02 and 2026-12-05 (in 4 days at the earliest). Renewing it does not move those dates. Run claude auth login before then, or use claude setup-token for unattended jobs.\n",
+    "seconds": 18.4,
+    "tool_calls": 0,
+    "turns": null,
+    "sql": [],
+    "error": true,
+    "id": 6,
+    "question": "How many different aircraft squawked 7700 (general emergency)?",
+    "expected": "275 aircraft (in 279 episodes)",
+    "correct": false
+  },
+  {
+    "answer": "Warning: this sign-in ends between 2026-12-02 and 2026-12-05 (in 4 days at the earliest). Renewing it does not move those dates. Run claude auth login before then, or use claude setup-token for unattended jobs.\n",
+    "seconds": 21.7,
+    "tool_calls": 0,
+    "turns": null,
+    "sql": [],
+    "error": true,
+    "id": 7,
+    "question": "What is the highest confirmed altitude reached by an aircraft (not a balloon), in feet, and what was its callsign?",
+    "expected": "NASA806, 60000 ft (18288 m)",
+    "correct": false
+  },
+  {
+    "answer": "Warning: this sign-in ends between 2026-12-02 and 2026-12-05 (in 4 days at the earliest). Renewing it does not move those dates. Run claude auth login before then, or use claude setup-token for unattended jobs.\n",
+    "seconds": 14.9,
+    "tool_calls": 0,
+    "turns": null,
+    "sql": [],
+    "error": true,
+    "id": 8,
+    "question": "Which route between two airports had the most flights?",
+    "expected": "YMML Melbourne -> YSSY Sydney, 1214 flights",
+    "correct": false
+  },
+  {
+    "answer": "Warning: this sign-in ends between 2026-12-02 and 2026-12-05 (in 4 days at the earliest). Renewing it does not move those dates. Run claude auth login before then, or use claude setup-token for unattended jobs.\n",
+    "seconds": 18.3,
+    "tool_calls": 0,
+    "turns": null,
+    "sql": [],
+    "error": true,
+    "id": 9,
+    "question": "On which day did Hamburg Airport have the most arrivals, and how many?",
+    "expected": "Tie: 2026-10-09 and 2026-10-23, 197 arrivals each (jet-speed flights, as in bi.hamburg_daily)",
+    "correct": false
+  },
+  {
+    "answer": "Warning: this sign-in ends between 2026-12-02 and 2026-12-05 (in 4 days at the earliest). Renewing it does not move those dates. Run claude auth login before then, or use claude setup-token for unattended jobs.\n",
+    "seconds": 17.6,
+    "tool_calls": 0,
+    "turns": null,
+    "sql": [],
+    "error": true,
+    "id": 10,
+    "question": "What is the most common known aircraft type among the aircraft seen, and how many aircraft of that type?",
+    "expected": "C172 Cessna 172, 8928 aircraft (UNKN 'Unknown type' 27573 does not count)",
+    "correct": false
+  }
+]

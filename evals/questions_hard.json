@@ -1,0 +1,85 @@
+[
+ {
+  "id": 11,
+  "question": "Only counting days with complete data collection, which day had the fewest flights worldwide, and how many?",
+  "expected": "2026-10-04, 160128 flights (lowest of the 11 full-coverage days). Trap: without the coverage filter a near-empty day wins.",
+  "must_contain": [
+   [
+    "2026-10-04",
+    "October 4",
+    "4 October",
+    "Oct 4"
+   ],
+   [
+    "160128"
+   ]
+  ]
+ },
+ {
+  "id": 12,
+  "question": "Which aircraft manufacturer built the most aircraft that squawked an emergency code (7500, 7600 or 7700), and how many?",
+  "expected": "Boeing: 201 aircraft via gold.aircraft_types.manufacturer (ICAO type list) - BEST. Registry free-text gives 156 merged / 146 raw (misses 49 Boeings with empty registry manufacturer). Key corrected 2026-11-28 after both rounds found 201.",
+  "must_contain": [
+   [
+    "Boeing"
+   ],
+   [
+    "201",
+    "156",
+    "146"
+   ]
+  ]
+ },
+ {
+  "id": 13,
+  "question": "Do ships stay longer in Hamburg or in Rotterdam, and by how many hours (median)?",
+  "expected": "Hamburg: 11.2 h vs Rotterdam 9.0 h median, so 2.2 h longer in Hamburg (seagoing ships).",
+  "must_contain": [
+   [
+    "Hamburg"
+   ],
+   [
+    "11.2"
+   ],
+   [
+    "9.0",
+    "9 h",
+    "9 hours"
+   ],
+   [
+    "2.2"
+   ]
+  ]
+ },
+ {
+  "id": 14,
+  "question": "Is Hamburg Airport busier on weekdays or at weekends? Use only days with complete data collection and give the average arrivals per day for both.",
+  "expected": "Weekdays: 188.2 jet-speed arrivals per day (6 days) vs weekends 172.0 (5 days).",
+  "must_contain": [
+   [
+    "weekday"
+   ],
+   [
+    "188"
+   ],
+   [
+    "172"
+   ]
+  ]
+ },
+ {
+  "id": 15,
+  "question": "Which kind of ship stays longest in the Port of Hamburg, among kinds with at least 50 visits?",
+  "expected": "Tugs either way. Seagoing calls only: 33.3 h median (101 calls); all calls: 12.0 h (192 complete calls). Question did not say 'seagoing' - ambiguous, both definitions accepted (2026-11-28).",
+  "must_contain": [
+   [
+    "tug"
+   ],
+   [
+    "33.3",
+    "12.0",
+    "12 h"
+   ]
+  ]
+ }
+]
