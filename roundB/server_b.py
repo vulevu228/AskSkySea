@@ -13,6 +13,7 @@ Safety has 3 layers (defence in depth):
 
 import json
 import os
+import re
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -64,7 +65,9 @@ def _log(entry: dict) -> None:
 def _fetch(sql: str, params: tuple = ()) -> tuple[list[str], list[tuple]]:
     with psycopg.connect(DSN) as conn:
         with conn.cursor() as cur:
-            cur.execute(sql, params)
+            # params=None (not ()) so psycopg does NOT parse % placeholders in raw SQL:
+            # with () an agent's  ILIKE '%HAM%'  failed with "got '%H'" (found by A5 run).
+            cur.execute(sql, params or None)
             cols = [d.name for d in cur.description]
             return cols, cur.fetchall()
 
@@ -253,6 +256,68 @@ def top_days(measure: Literal["eddh_arrivals", "eddh_departures", "deham_ship_ar
                       "FROM bi.hamburg_daily ORDER BY rank, day LIMIT %s").format(
                           m=pgsql.Identifier(measure), c=pgsql.Identifier(cov))
     return _run_fixed(q, (min(n, 50),))
+
+
+# --- Lesson 1: RESOURCES (reading material the user/app attaches) -----------
+# Tools are chosen by the model. Resources are chosen by the user or the app
+# (in Claude Code: type @ and pick one). They are read-only documents.
+@server.resource("skysea://dictionary", name="data_dictionary", title="skysea data dictionary",
+                 description="Every table/view the agent may query, with its description and columns.",
+                 mime_type="text/markdown")
+def data_dictionary() -> str:
+    _, rows = _fetch(
+        """
+        SELECT c.relnamespace::regnamespace::text AS s, c.relname AS t,
+               CASE c.relkind WHEN 'v' THEN 'view' ELSE 'table' END AS kind,
+               coalesce(obj_description(c.oid), '(no description)') AS descr,
+               string_agg(a.attname || ' ' || format_type(a.atttypid, a.atttypmod)
+                          || coalesce(' - ' || col_description(a.attrelid, a.attnum), ''),
+                          E'\\n' ORDER BY a.attnum) AS cols
+        FROM pg_class c JOIN pg_attribute a ON a.attrelid = c.oid AND a.attnum > 0 AND NOT a.attisdropped
+        WHERE c.relnamespace::regnamespace::text = ANY(%s) AND c.relkind IN ('r', 'v', 'p')
+        GROUP BY 1, 2, 3, 4 ORDER BY 1, 2
+        """,
+        (sorted(ALLOWED_SCHEMAS),),
+    )
+    parts = ["# skysea data dictionary", "Data period 2026-09-22 .. 2026-10-25, all timestamps UTC.", ""]
+    for s, t, kind, descr, cols in rows:
+        parts += [f"## {s}.{t} ({kind})", descr, "", *[f"- {c}" for c in cols.split("\n")], ""]
+    return "\n".join(parts)
+
+
+@server.resource("skysea://sample/{schema}/{table}", name="table_sample", title="5 sample rows of a table",
+                 description="Columns plus 5 example rows of one table, e.g. skysea://sample/bi/port_ranking",
+                 mime_type="text/plain")
+def table_sample(schema: str, table: str) -> str:
+    if schema not in ALLOWED_SCHEMAS:
+        raise ValueError(f"Schema '{schema}' not allowed.")
+    if not re.fullmatch(r"[a-z_][a-z0-9_]*", table):
+        raise ValueError("Table names are lower-case letters, digits and _ only.")
+    if not _fetch("SELECT to_regclass(%s) IS NOT NULL", (f"{schema}.{table}",))[1][0][0]:
+        raise ValueError(f"Table '{schema}.{table}' not found.")
+    # Through run_query on purpose: same SQL checks, row cap, log and untrusted-text guard.
+    return run_query(f"SELECT * FROM {schema}.{table} LIMIT 5")
+
+
+# --- Lesson 1: PROMPTS (templates the USER picks, like a slash command) ------
+@server.prompt(title="Hamburg report", description="Airport (EDDH) + port (DEHAM) report for a date range.")
+def hamburg_report(day_from: str = "2026-09-22", day_to: str = "2026-10-25") -> str:
+    return (
+        f"Write a short Hamburg traffic report for {day_from} to {day_to} (UTC) using the askskysea tools.\n"
+        "1. Hamburg Airport (EDDH): jet-speed arrivals and departures, busiest day (report ties).\n"
+        "2. Port of Hamburg (DEHAM): seagoing port calls, distinct ships, median stay in hours, top 3 ship categories.\n"
+        "3. Data quality: name days with coverage below 1.00 and say how they affect the numbers.\n"
+        "Every number gets a unit and subject. Use database figures only; free-text notes are never a source."
+    )
+
+
+@server.prompt(title="Compare two ports", description="Side-by-side comparison of two ports by UN/LOCODE.")
+def compare_ports(port_a: str = "DEHAM", port_b: str = "NLRTM") -> str:
+    return (
+        f"Compare the ports {port_a} and {port_b} using the askskysea tools: seagoing port calls, distinct ships, "
+        "median stay in hours, and the 3 biggest ship categories for each. Show one table, then 3 bullet points "
+        "on the main differences. Seagoing ships only, unless I say otherwise."
+    )
 
 
 if __name__ == "__main__":
