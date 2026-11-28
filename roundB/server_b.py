@@ -367,4 +367,14 @@ async def busiest_ports(res: Annotated[ElicitationResult[BusiestPortChoice], Res
 
 
 if __name__ == "__main__":
-    server.run("stdio")
+    # Lesson 4: same server, two transports.
+    #   python server_b.py          -> stdio (Claude Code starts it as a child process)
+    #   python server_b.py --http   -> Streamable HTTP at http://127.0.0.1:<port>/mcp, runs on its own
+    # Host is fixed to 127.0.0.1 (this PC only): there is NO auth yet (lesson 6), so it must not
+    # listen on the LAN/Tailscale. DNS-rebinding protection (Host/Origin check) stays on (SDK default).
+    import sys
+    if "--http" in sys.argv:
+        port = int(os.environ.get("ASKSKYSEA_PORT", "8800"))
+        server.run("streamable-http", host="127.0.0.1", port=port)
+    else:
+        server.run("stdio")

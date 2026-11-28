@@ -14,7 +14,8 @@ whether the agent's answers are correct.
 
 - The model never touches the database. It asks for a tool call; Claude Code runs it on this PC
   and passes the result back.
-- Transport is **stdio**: Claude Code starts the server as a child process. No network port is opened.
+- Default transport is **stdio**: Claude Code starts the server as a child process. No network port is opened.
+  Optional: `--http` (lesson 4, see below).
 
 ## Safety (defence in depth)
 
@@ -81,11 +82,31 @@ gives an order), **D4 URL defanging** (`hxxps[:]//`, works even if the model is 
 Lesson: the model resisted every time, but the guarantees are the code layers (server check, read-only
 role, defanging). D3 is pattern-based and can be evaded (other wording or language).
 
+## HTTP transport (lesson 4)
+
+`server_b.py --http` runs the same server as a standalone process (Streamable HTTP) at
+`http://127.0.0.1:8800/mcp` (port via env `ASKSKYSEA_PORT`). It listens on **127.0.0.1 only**: there is no
+auth yet, so it must not be reachable from the LAN or Tailscale.
+
+| Check (`evals/http_test.py`) | Result |
+|---|---|
+| 9 tools, ranking tool, `run_query` with `ILIKE '%..%'`, elicitation form, 27,022-char dictionary resource | OK on both MCP protocol versions (legacy + 2026-07-28) |
+| 2 clients on one server process at the same time | OK, 1.9 s |
+| DNS rebinding: `Host: evil.example` / `Origin: http://evil.example` | rejected: 421 / 403 |
+| Live in Claude Code (`askskysea-http`): busiest-ports form | OK, same figures as stdio (Piraeus 6,245 seagoing calls) |
+
+stdio vs HTTP: stdio = one private server per client, nothing to secure, dies with the client. HTTP = one
+long-running server for many clients, survives client restarts, but you start it yourself and it needs
+auth before it may leave 127.0.0.1.
+
 ## Run it
 
 ```powershell
 python -m venv .venv; .venv\Scripts\pip install -r requirements.txt
 claude mcp add --scope user askskysea -- <path>\.venv\Scripts\python.exe <path>\roundB\server_b.py
+# or over HTTP: start the server yourself, then register the URL
+.venv\Scripts\python.exe roundB\server_b.py --http
+claude mcp add --scope user --transport http askskysea-http http://127.0.0.1:8800/mcp
 # eval: label, server file, question file
 .venv\Scripts\python.exe evals\run_eval.py B roundB\server_b.py questions.json
 ```
