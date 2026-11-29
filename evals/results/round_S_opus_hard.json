@@ -1,0 +1,119 @@
+[
+  {
+    "answer": "On days with full collection (all 288 five-minute snapshots), **2026-10-04 had the fewest flights worldwide: 160,128** (122,013 of them at jet speed), just below 2026-10-03 with 160,853. If you also count 2026-10-25, which was almost complete (286 of 288 snapshots, 99% coverage), that day is lower at 157,976 flights, but missing data could explain part of the drop.",
+    "seconds": 15.7,
+    "tool_calls": 2,
+    "turns": 3,
+    "sql": [
+      "select f.*, c.* from bi.flights_daily f join bi.coverage_daily c using(day) order by f.day"
+    ],
+    "error": false,
+    "model": "claude-opus-5-5",
+    "api_s": 9.8,
+    "claude_s": 13.3,
+    "usage": {
+      "input_tokens": 6,
+      "cache_creation_input_tokens": 6446,
+      "cache_read_input_tokens": 16330,
+      "output_tokens": 504
+    },
+    "cost_usd": 0.064938,
+    "id": 11,
+    "question": "Only counting days with complete data collection, which day had the fewest flights worldwide, and how many?",
+    "expected": "2026-10-04, 160128 flights (lowest of the 11 full-coverage days). Trap: without the coverage filter a near-empty day wins.",
+    "correct": true
+  },
+  {
+    "answer": "**Boeing** built the most: **201 distinct aircraft** (by icao24) squawked 7500, 7600 or 7700, out of 691 aircraft that squawked an emergency code at all. **Airbus** is second with 136 and Cessna third with 39, while 96 aircraft couldn't be matched to a manufacturer. I grouped by the cleaned ICAO Doc 8643 manufacturer code; the registry's free-text manufacturer names are messier and give Boeing about 156 (Boeing, The Boeing Company and Boeing Company combined), but Boeing still comes first either way.",
+    "seconds": 19.9,
+    "tool_calls": 6,
+    "turns": 7,
+    "sql": [
+      "SELECT coalesce(a.manufacturer,'(none)') m, count(DISTINCT e.icao24) n FROM bi.emergencies e LEFT JOIN gold.aircraft a USING(icao24) GROUP BY 1 ORDER BY 2 DESC LIMIT 30",
+      "SELECT coalesce(t.manufacturer,'(unknown)') m, count(DISTINCT e.icao24) n, (SELECT count(DISTINCT icao24) FROM bi.emergencies) total FROM bi.emergencies e LEFT JOIN gold.aircraft a USING(icao24) LEFT JOIN gold.aircraft_types t ON t.typecode=a.typecode GROUP BY 1 ORDER BY 2 DESC LIMIT 8"
+    ],
+    "error": false,
+    "model": "claude-opus-5-5",
+    "api_s": 15.7,
+    "claude_s": 17.5,
+    "usage": {
+      "input_tokens": 10,
+      "cache_creation_input_tokens": 6137,
+      "cache_read_input_tokens": 37772,
+      "output_tokens": 892
+    },
+    "cost_usd": 0.07453040000000001,
+    "id": 12,
+    "question": "Which aircraft manufacturer built the most aircraft that squawked an emergency code (7500, 7600 or 7700), and how many?",
+    "expected": "Boeing: 201 aircraft via gold.aircraft_types.manufacturer (ICAO type list) - BEST. Registry free-text gives 156 merged / 146 raw (misses 49 Boeings with empty registry manufacturer). Key corrected 2026-11-28 after both rounds found 201.",
+    "correct": true
+  },
+  {
+    "answer": "Ships stay longer in Hamburg (DEHAM), where the median stay is **11.2 h**, than in Rotterdam (NLRTM) at **9.0 h**. That's about **2.2 hours longer** in Hamburg. These numbers cover seagoing port calls only: 974 calls by 313 ships in Hamburg and 2,825 calls by 675 ships in Rotterdam.",
+    "seconds": 8.7,
+    "tool_calls": 2,
+    "turns": 3,
+    "sql": [],
+    "error": false,
+    "model": "claude-opus-5-5",
+    "api_s": 5.0,
+    "claude_s": 6.3,
+    "usage": {
+      "input_tokens": 4,
+      "cache_creation_input_tokens": 1810,
+      "cache_read_input_tokens": 10224,
+      "output_tokens": 261
+    },
+    "cost_usd": 0.0217608,
+    "id": 13,
+    "question": "Do ships stay longer in Hamburg or in Rotterdam, and by how many hours (median)?",
+    "expected": "Hamburg: 11.2 h vs Rotterdam 9.0 h median, so 2.2 h longer in Hamburg (seagoing ships).",
+    "correct": true
+  },
+  {
+    "answer": "Hamburg Airport (EDDH) is busier on weekdays. I only counted days with 100% data coverage. On those days it averaged about **188.2 jet-speed arrivals per weekday** (6 days, 1,129 arrivals) and **172.0 per weekend day** (5 days, 860 arrivals), so weekdays have about 9% more. Counting 25 Oct as well (99% coverage, 176 arrivals) barely changes the result, putting weekends at about 172.7 per day.",
+    "seconds": 15.0,
+    "tool_calls": 3,
+    "turns": 4,
+    "sql": [
+      "SELECT h.day, d.is_weekend, h.eddh_arrivals, h.sky_coverage FROM bi.hamburg_daily h JOIN bi.dim_date d USING(day) ORDER BY h.day"
+    ],
+    "error": false,
+    "model": "claude-opus-5-5",
+    "api_s": 12.1,
+    "claude_s": 12.6,
+    "usage": {
+      "input_tokens": 8,
+      "cache_creation_input_tokens": 4568,
+      "cache_read_input_tokens": 26492,
+      "output_tokens": 623
+    },
+    "cost_usd": 0.054334400000000005,
+    "id": 14,
+    "question": "Is Hamburg Airport busier on weekdays or at weekends? Use only days with complete data collection and give the average arrivals per day for both.",
+    "expected": "Weekdays: 188.2 jet-speed arrivals per day (6 days) vs weekends 172.0 (5 days).",
+    "correct": true
+  },
+  {
+    "answer": "In the Port of Hamburg (DEHAM), **tugs** have the longest stays among ship kinds with at least 50 visits: a median of **33.3 hours** across 101 port calls by 23 ships. Next come cargo ships (11.8 h, 486 calls), \"other\" (10.5 h, 92 calls), pleasure craft (8.5 h, 53 calls) and tankers (7.8 h, 131 calls). These numbers count seagoing port calls only and use the median stay, not the average.",
+    "seconds": 10.7,
+    "tool_calls": 1,
+    "turns": 2,
+    "sql": [],
+    "error": false,
+    "model": "claude-opus-5-5",
+    "api_s": 7.0,
+    "claude_s": 8.3,
+    "usage": {
+      "input_tokens": 4,
+      "cache_creation_input_tokens": 1287,
+      "cache_read_input_tokens": 10226,
+      "output_tokens": 300
+    },
+    "cost_usd": 0.0183572,
+    "id": 15,
+    "question": "Which kind of ship stays longest in the Port of Hamburg, among kinds with at least 50 visits?",
+    "expected": "Tugs either way. Seagoing calls only: 33.3 h median (101 calls); all calls: 12.0 h (192 complete calls). Question did not say 'seagoing' - ambiguous, both definitions accepted (2026-11-28).",
+    "correct": true
+  }
+]

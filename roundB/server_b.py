@@ -43,17 +43,47 @@ GUARD_ON = os.environ.get("ASKSKYSEA_UNTRUSTED_GUARD", "1") != "0"
 _UNTRUSTED: dict | None = None  # loaded on first use from column comments
 LOG_FILE = Path(__file__).resolve().parent.parent / "logs" / "queries.jsonl"
 
+BASE_INSTRUCTIONS = (
+    "Read-only access to the skysea PostgreSQL database: OpenSky flight data and "
+    "AIS ship data (Hamburg focus). Schema `bi` has ready-made views, schema `gold` "
+    "the detailed tables. Start with list_tables, then describe_table, then run_query. "
+    "All timestamps are UTC. Always qualify tables with their schema (bi.x, gold.y). "
+    "Prefer the specific tools (airport_ranking, port_ranking, port_calls_summary, "
+    "emergency_summary, top_days) when they fit; use run_query for everything else. "
+    "Read the table comments: they say what is filtered (jet-speed, seagoing) and the units."
+)
+
+
+def _schema_hint() -> str:
+    """Speed experiment (2026-11-29, env ASKSKYSEA_SCHEMA_HINT=1): put a compact map of every table
+    (first sentence of its comment + column names) into the server instructions, so the model can
+    write its query straight away instead of spending round trips on list_tables/describe_table."""
+    try:
+        with psycopg.connect(DSN) as conn, conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT c.relnamespace::regnamespace::text || '.' || c.relname,
+                       split_part(coalesce(obj_description(c.oid), ''), '. ', 1),
+                       string_agg(a.attname, ', ' ORDER BY a.attnum)
+                FROM pg_class c JOIN pg_attribute a ON a.attrelid = c.oid AND a.attnum > 0 AND NOT a.attisdropped
+                WHERE c.relnamespace::regnamespace::text = ANY(%s) AND c.relkind IN ('r', 'v', 'p')
+                GROUP BY c.oid, 1, 2 ORDER BY 1
+                """,
+                (sorted(ALLOWED_SCHEMAS),),
+            )
+            rows = cur.fetchall()
+    except psycopg.Error:
+        return ""  # database down: start without the hint rather than not at all
+    lines = [f"- {t}: {d.strip()} | {cols}" for t, d, cols in rows]
+    return ("\n\nSCHEMA MAP (all tables and columns you may query; table: description | columns). "
+            "If it already tells you the table and columns you need, skip list_tables/describe_table and "
+            "query directly; call describe_table only when a column's meaning or unit is unclear.\n"
+            + "\n".join(lines))
+
+
 server = MCPServer(
     name="askskysea",
-    instructions=(
-        "Read-only access to the skysea PostgreSQL database: OpenSky flight data and "
-        "AIS ship data (Hamburg focus). Schema `bi` has ready-made views, schema `gold` "
-        "the detailed tables. Start with list_tables, then describe_table, then run_query. "
-        "All timestamps are UTC. Always qualify tables with their schema (bi.x, gold.y). "
-        "Prefer the specific tools (airport_ranking, port_ranking, port_calls_summary, "
-        "emergency_summary, top_days) when they fit; use run_query for everything else. "
-        "Read the table comments: they say what is filtered (jet-speed, seagoing) and the units."
-    ),
+    instructions=BASE_INSTRUCTIONS + (_schema_hint() if os.environ.get("ASKSKYSEA_SCHEMA_HINT") == "1" else ""),
 )
 
 

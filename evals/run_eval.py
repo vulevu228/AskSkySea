@@ -11,6 +11,7 @@ Fairness rules:
 - Scoring is automatic (key facts must appear in the answer); misses get reviewed by hand.
 """
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -31,6 +32,10 @@ if SERVER_ARG == "dbhub":
     SERVER_CFG = {"type": "stdio", "command": "node",
                   "args": [str(READYMADE / "node_modules" / "@bytebase" / "dbhub" / "dist" / "index.js"),
                            "--transport", "stdio", "--config", str(READYMADE / "dbhub.toml")]}
+elif SERVER_ARG.startswith("http"):
+    # WARM: a server already running (`roundB\server_b.py --http`), so no Python start per question
+    SERVER_NAME = "askskysea"
+    SERVER_CFG = {"type": "http", "url": SERVER_ARG if "://" in SERVER_ARG else "http://127.0.0.1:8800/mcp"}
 else:
     SERVER_NAME = "askskysea"
     SERVER_CFG = {"type": "stdio", "command": str(PY), "args": [str(PROJECT / SERVER_ARG)]}
@@ -55,16 +60,23 @@ def ask(question: str, workdir: Path, mcp_config: Path) -> dict:
            "--allowedTools", ",".join(TOOLS),
            "--output-format", "stream-json", "--verbose",
            "--no-session-persistence"]
+    # Speed experiments (2026-11-29): EVAL_MODEL=haiku|sonnet|opus, EVAL_EFFORT=low|medium|high
+    if os.environ.get("EVAL_MODEL"):
+        cmd += ["--model", os.environ["EVAL_MODEL"]]
+    if os.environ.get("EVAL_EFFORT"):
+        cmd += ["--effort", os.environ["EVAL_EFFORT"]]
     t0 = time.perf_counter()
     proc = subprocess.run(cmd, cwd=workdir, capture_output=True, text=True,
                           encoding="utf-8", timeout=600)
     wall_s = round(time.perf_counter() - t0, 1)
-    tool_calls, sqls, final = 0, [], {}
+    tool_calls, sqls, final, model = 0, [], {}, None
     for line in proc.stdout.splitlines():
         try:
             ev = json.loads(line)
         except json.JSONDecodeError:
             continue
+        if ev.get("type") == "system" and ev.get("model"):
+            model = ev["model"]
         if ev.get("type") == "assistant":
             for block in ev.get("message", {}).get("content", []):
                 if block.get("type") == "tool_use":
@@ -75,7 +87,13 @@ def ask(question: str, workdir: Path, mcp_config: Path) -> dict:
             final = ev
     return {"answer": final.get("result", proc.stderr[-500:]), "seconds": wall_s,
             "tool_calls": tool_calls, "turns": final.get("num_turns"), "sql": sqls,
-            "error": final.get("is_error", True)}
+            "error": final.get("is_error", True),
+            # time breakdown: api = waiting for the model; the rest = Claude Code start, MCP server
+            # start, tool execution and local work
+            "model": model, "api_s": round(final.get("duration_api_ms", 0) / 1000, 1),
+            "claude_s": round(final.get("duration_ms", 0) / 1000, 1),
+            "usage": {k: v for k, v in (final.get("usage") or {}).items() if k.endswith("tokens")},
+            "cost_usd": final.get("total_cost_usd")}
 
 
 def main() -> None:

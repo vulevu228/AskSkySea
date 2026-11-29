@@ -89,6 +89,31 @@ Config `readymade/dbhub.toml` (no password); run `evals\run_eval.py R dbhub ques
 Takeaway: a ready-made server is quick to set up and fine for exploring; a small custom server carries
 **the project's definitions**, which is what makes the numbers right and fast.
 
+### Speed experiments (2026-11-29)
+
+All with `server_b.py`, 15 questions, one run each. The runner now records model time (`api_s`),
+tokens and cost per question; `EVAL_MODEL` / `EVAL_EFFORT` pick the model; server `http` = a server
+that is already running (warm); `ASKSKYSEA_SCHEMA_HINT=1` puts a ~1,600-token map of every table and
+its columns into the server instructions.
+
+| Run | Correct | Seconds / question | of which model | Tool calls |
+|---|---|---|---|---|
+| Round A (3 generic tools, Opus) | 15/15 | 19.4 | - | 4.3 |
+| B, Opus (default) | 15/15 | 12.2 | 8.1 | 2.0 |
+| B, Opus, effort low | 15/15 | 12.2 | 7.3 | 1.9 |
+| B, Haiku | 13/15 | 11.6 | 5.2 | 2.7 |
+| B, Sonnet | 15/15 | 9.0 | 4.8 | 1.9 |
+| B, Sonnet, warm (HTTP) | 15/15 | 7.9 | 3.9 | 1.9 |
+| **B, Sonnet, warm + schema map** | **15/15** | **7.2 (-63 % vs A)** | **3.3** | **1.3** |
+
+- Round trips are the cost: one more model turn is about 1.5-2 s. The schema map removed the
+  `list_tables`/`describe_table` look-ups (Q10 4 -> 1 call, Q14 3 -> 1, Q11 2 -> 1).
+- Output tokens cost ~8.6 ms each (fit over 13 questions, R2 0.91). Final answers are only ~82 tokens,
+  so shorter answers would save ~0.4 s: not worth it.
+- Haiku was slower (more calls, longer text) and less accurate; low effort changed nothing.
+- Of the 7.2 s, ~3.8 s is the eval's cold start per question (new `claude` process + MCP connect). In an
+  interactive session that is paid once, so a question there should take roughly 3.5-4 s (estimate).
+
 ## Wire tap (deep dive A2)
 
 `tap/proxy.py` sits between Claude Code and `server_b.py` (register it in place of the server) and logs

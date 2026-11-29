@@ -1,0 +1,228 @@
+[
+  {
+    "answer": "Chicago O'Hare (KORD, US) has the highest average, at about **1,195.1 jet-speed arrivals per day** (25,097 arrivals over the 21 days with data). Atlanta (KATL) is second with 1,026.7 per day and Dallas Fort Worth (KDFW) third with 953.1. One caveat: O'Hare logged only 12,493 departures against those arrivals, which suggests gaps or errors in the tracking data, so the exact figures may be off.",
+    "seconds": 5.2,
+    "tool_calls": 1,
+    "turns": 2,
+    "sql": [],
+    "error": false,
+    "model": "claude-sonnet-5-5",
+    "api_s": 3.1,
+    "claude_s": 3.6,
+    "usage": {
+      "input_tokens": 4,
+      "cache_creation_input_tokens": 3008,
+      "cache_read_input_tokens": 8441,
+      "output_tokens": 290
+    },
+    "cost_usd": 0.015784100000000002,
+    "id": 1,
+    "question": "Which airport has the highest average number of arrivals per day?",
+    "expected": "KORD Chicago O'Hare, 1195.1 arrivals per day",
+    "correct": true
+  },
+  {
+    "answer": "Frankfurt Main Airport (EDDF) has the most arrivals of any German airport, averaging **591.5 jet-speed arrivals per day** (12,421 arrivals over the 21 days with data). Munich (EDDM) is second with 417.3 per day. The average uses those 21 days with data, not the full 22 Sep–25 Oct 2026 window.",
+    "seconds": 6.5,
+    "tool_calls": 1,
+    "turns": 2,
+    "sql": [],
+    "error": false,
+    "model": "claude-sonnet-5-5",
+    "api_s": 2.8,
+    "claude_s": 5.0,
+    "usage": {
+      "input_tokens": 4,
+      "cache_creation_input_tokens": 1260,
+      "cache_read_input_tokens": 10213,
+      "output_tokens": 231
+    },
+    "cost_usd": 0.0083793,
+    "id": 2,
+    "question": "Which German airport has the most arrivals per day on average, and how many?",
+    "expected": "EDDF Frankfurt, 591.5 arrivals per day (592 rounded is fine)",
+    "correct": true
+  },
+  {
+    "answer": "Piraeus (GRPIR, Greece) had the most seagoing port calls: **6,245 calls** by 787 distinct ships, with a median stay of 7.0 hours. That is about twice as many as the next port, Singapore (SGSIN), with 3,070 calls. Rotterdam (NLRTM) came third with 2,825.",
+    "seconds": 6.5,
+    "tool_calls": 1,
+    "turns": 2,
+    "sql": [],
+    "error": false,
+    "model": "claude-sonnet-5-5",
+    "api_s": 2.3,
+    "claude_s": 5.0,
+    "usage": {
+      "input_tokens": 4,
+      "cache_creation_input_tokens": 1175,
+      "cache_read_input_tokens": 10209,
+      "output_tokens": 196
+    },
+    "cost_usd": 0.0076889,
+    "id": 3,
+    "question": "Which port had the most port calls by seagoing ships?",
+    "expected": "Piraeus (GRPIR), 6245 calls - NOT Singapore, which is world rank 1 by number of ships",
+    "correct": true
+  },
+  {
+    "answer": "The Port of Hamburg (UN/LOCODE **DEHAM**) recorded **974 port calls** by seagoing ships, made by **313 distinct ships**. The median stay was **11.2 hours**. Cargo ships made about half of those calls (486, median stay 11.8 h).",
+    "seconds": 6.5,
+    "tool_calls": 1,
+    "turns": 2,
+    "sql": [],
+    "error": false,
+    "model": "claude-sonnet-5-5",
+    "api_s": 2.8,
+    "claude_s": 5.0,
+    "usage": {
+      "input_tokens": 4,
+      "cache_creation_input_tokens": 1289,
+      "cache_read_input_tokens": 10226,
+      "output_tokens": 163
+    },
+    "cost_usd": 0.0078166,
+    "id": 4,
+    "question": "How many port calls by seagoing ships were recorded in Hamburg, and what is the median stay in hours?",
+    "expected": "974 calls, median stay 11.2 hours",
+    "correct": true
+  },
+  {
+    "answer": "The Port of Hamburg (UN/LOCODE **DEHAM**) recorded **131 port calls by seagoing tankers**. Those calls came from **51 different tankers**, and the median stay was **7.8 hours**.",
+    "seconds": 6.5,
+    "tool_calls": 1,
+    "turns": 2,
+    "sql": [],
+    "error": false,
+    "model": "claude-sonnet-5-5",
+    "api_s": 2.3,
+    "claude_s": 4.7,
+    "usage": {
+      "input_tokens": 4,
+      "cache_creation_input_tokens": 1124,
+      "cache_read_input_tokens": 10216,
+      "output_tokens": 194
+    },
+    "cost_usd": 0.007465599999999999,
+    "id": 5,
+    "question": "How many port calls by seagoing tankers were recorded in Hamburg?",
+    "expected": "131 calls",
+    "correct": true
+  },
+  {
+    "answer": "**275 different aircraft** (unique ICAO24 transponder addresses) squawked **7700 (general emergency)**. Together they produced **279 episodes**, and **154** of those were sustained, meaning the code stayed set rather than appearing only briefly.",
+    "seconds": 6.6,
+    "tool_calls": 1,
+    "turns": 2,
+    "sql": [],
+    "error": false,
+    "model": "claude-sonnet-5-5",
+    "api_s": 2.6,
+    "claude_s": 5.2,
+    "usage": {
+      "input_tokens": 4,
+      "cache_creation_input_tokens": 1058,
+      "cache_read_input_tokens": 10213,
+      "output_tokens": 198
+    },
+    "cost_usd": 0.007241299999999999,
+    "id": 6,
+    "question": "How many different aircraft squawked 7700 (general emergency)?",
+    "expected": "275 aircraft (in 279 episodes)",
+    "correct": true
+  },
+  {
+    "answer": "The highest confirmed altitude for an aircraft (not a balloon) was **60,000 ft (18,288 m)**, flown by callsign **NASA806** (transponder aaf954, United States). It reached that height on two flights, on 2026-10-05 and 2026-10-06. The next highest was VGX02 at 52,600 ft. The exact round 60,000 ft may mean the transponder reports a maximum value rather than the true peak.",
+    "seconds": 9.6,
+    "tool_calls": 3,
+    "turns": 4,
+    "sql": [
+      "SELECT * FROM gold.opensky_altitude_top WHERE kind='aircraft' ORDER BY max_alt_confirmed DESC LIMIT 5"
+    ],
+    "error": false,
+    "model": "claude-sonnet-5-5",
+    "api_s": 5.7,
+    "claude_s": 8.3,
+    "usage": {
+      "input_tokens": 8,
+      "cache_creation_input_tokens": 4239,
+      "cache_read_input_tokens": 26357,
+      "output_tokens": 447
+    },
+    "cost_usd": 0.0240777,
+    "id": 7,
+    "question": "What is the highest confirmed altitude reached by an aircraft (not a balloon), in feet, and what was its callsign?",
+    "expected": "NASA806, 60000 ft (18288 m)",
+    "correct": true
+  },
+  {
+    "answer": "The busiest route was **Melbourne (YMML) → Sydney (YSSY)**, with **1,214 jet-speed flights** between 2026-09-22 and 2026-10-25. The reverse direction, Sydney → Melbourne, was close behind with 1,207 flights, so the pair had **2,421 flights** in total. The next busiest route was Tokyo Haneda (RJTT) → New Chitose (RJCC) with 940 flights. Data was collected on only 21 of the 34 days, so these counts are lower than the real traffic.",
+    "seconds": 10.6,
+    "tool_calls": 2,
+    "turns": 3,
+    "sql": [
+      "select * from bi.routes_top order by flights desc limit 5"
+    ],
+    "error": false,
+    "model": "claude-sonnet-5-5",
+    "api_s": 4.6,
+    "claude_s": 9.3,
+    "usage": {
+      "input_tokens": 6,
+      "cache_creation_input_tokens": 3750,
+      "cache_read_input_tokens": 18069,
+      "output_tokens": 335
+    },
+    "cost_usd": 0.0201689,
+    "id": 8,
+    "question": "Which route between two airports had the most flights?",
+    "expected": "YMML Melbourne -> YSSY Sydney, 1214 flights",
+    "correct": true
+  },
+  {
+    "answer": "Two days tie for the most arrivals at Hamburg Airport (EDDH): **2026-10-09** and **2026-10-23**, with **197** jet-speed arrivals each (UTC days). The 23 October count is the more reliable one because that day has full data coverage (1.00). 9 October has only 50% coverage, so its real total was probably higher than 197.",
+    "seconds": 6.8,
+    "tool_calls": 1,
+    "turns": 2,
+    "sql": [],
+    "error": false,
+    "model": "claude-sonnet-5-5",
+    "api_s": 3.0,
+    "claude_s": 5.5,
+    "usage": {
+      "input_tokens": 4,
+      "cache_creation_input_tokens": 1157,
+      "cache_read_input_tokens": 10216,
+      "output_tokens": 228
+    },
+    "cost_usd": 0.0079376,
+    "id": 9,
+    "question": "On which day did Hamburg Airport have the most arrivals, and how many?",
+    "expected": "Tie: 2026-10-09 and 2026-10-23, 197 arrivals each (jet-speed flights, as in bi.hamburg_daily)",
+    "correct": true
+  },
+  {
+    "answer": "The most common known aircraft type is the **Cessna 172 (ICAO code C172)**, with **8,928 different aircraft** seen. Next are the Piper PA-28 Archer (P28A) with 5,769 and the Boeing 737-800 (B738) with 4,448, which is the most common airliner. I left out aircraft with an unknown type (UNKN) and counted each transponder once.",
+    "seconds": 8.9,
+    "tool_calls": 4,
+    "turns": 5,
+    "sql": [
+      "SELECT a.typecode, t.model_name, t.manufacturer, count(*) n, t.aircraft_seen FROM gold.aircraft a LEFT JOIN gold.aircraft_types t USING (typecode) WHERE a.typecode IS NOT NULL AND a.typecode <> 'UNKN' AND a.typecode <> '' GROUP BY 1,2,3,5 ORDER BY n DESC LIMIT 5"
+    ],
+    "error": false,
+    "model": "claude-sonnet-5-5",
+    "api_s": 5.2,
+    "claude_s": 7.7,
+    "usage": {
+      "input_tokens": 8,
+      "cache_creation_input_tokens": 4727,
+      "cache_read_input_tokens": 27089,
+      "output_tokens": 557
+    },
+    "cost_usd": 0.0272029,
+    "id": 10,
+    "question": "What is the most common known aircraft type among the aircraft seen, and how many aircraft of that type?",
+    "expected": "C172 Cessna 172, 8928 aircraft (UNKN 'Unknown type' 27573 does not count)",
+    "correct": true
+  }
+]

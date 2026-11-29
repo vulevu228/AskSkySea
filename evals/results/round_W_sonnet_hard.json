@@ -1,0 +1,118 @@
+[
+  {
+    "answer": "Among days with complete flight data (all 288 of 288 five-minute snapshots, sky coverage 1.00), **4 October 2026 had the fewest flights worldwide: 160,128**, of which 122,013 were jet-speed. The next lowest was 3 October with 160,853. 25 October had fewer flights (157,976), but I left it out because it was missing 2 snapshots (286 of 288, coverage 0.99).",
+    "seconds": 10.6,
+    "tool_calls": 2,
+    "turns": 3,
+    "sql": [
+      "select f.*, c.* from bi.flights_daily f join bi.coverage_daily c using(day) order by f.day"
+    ],
+    "error": false,
+    "model": "claude-sonnet-5-5",
+    "api_s": 4.4,
+    "claude_s": 9.3,
+    "usage": {
+      "input_tokens": 6,
+      "cache_creation_input_tokens": 6459,
+      "cache_read_input_tokens": 16326,
+      "output_tokens": 395
+    },
+    "cost_usd": 0.031430599999999996,
+    "id": 11,
+    "question": "Only counting days with complete data collection, which day had the fewest flights worldwide, and how many?",
+    "expected": "2026-10-04, 160128 flights (lowest of the 11 full-coverage days). Trap: without the coverage filter a near-empty day wins.",
+    "correct": true
+  },
+  {
+    "answer": "Boeing built the most: **201 distinct aircraft** (icao24) squawked 7500, 7600 or 7700, across 205 episodes. Airbus is second with 136 aircraft, out of 691 emergency-squawking aircraft in total; 96 of those have no known manufacturer. These counts include single-snapshot episodes that may be glitches, and the manufacturer comes from the ICAO Doc 8643 type designator.",
+    "seconds": 11.1,
+    "tool_calls": 4,
+    "turns": 5,
+    "sql": [
+      "SELECT coalesce(t.manufacturer,'(unknown)') m, count(DISTINCT e.icao24) aircraft, count(*) episodes,\n (SELECT count(DISTINCT icao24) FROM bi.emergencies) total\nFROM bi.emergencies e LEFT JOIN gold.aircraft a ON a.icao24=e.icao24 LEFT JOIN gold.aircraft_types t ON t.typecode=a.typecode\nGROUP BY 1 ORDER BY 2 DESC LIMIT 8"
+    ],
+    "error": false,
+    "model": "claude-sonnet-5-5",
+    "api_s": 6.0,
+    "claude_s": 9.9,
+    "usage": {
+      "input_tokens": 8,
+      "cache_creation_input_tokens": 4775,
+      "cache_read_input_tokens": 27114,
+      "output_tokens": 576
+    },
+    "cost_usd": 0.027587399999999998,
+    "id": 12,
+    "question": "Which aircraft manufacturer built the most aircraft that squawked an emergency code (7500, 7600 or 7700), and how many?",
+    "expected": "Boeing: 201 aircraft via gold.aircraft_types.manufacturer (ICAO type list) - BEST. Registry free-text gives 156 merged / 146 raw (misses 49 Boeings with empty registry manufacturer). Key corrected 2026-11-28 after both rounds found 201.",
+    "correct": true
+  },
+  {
+    "answer": "Ships stay longer in Hamburg (DEHAM), with a median of **11.2 h** per port call compared with **9.0 h** in Rotterdam (NLRTM). That's about **2.2 hours** longer. These figures cover seagoing ships only: 974 calls by 313 ships in Hamburg and 2,825 calls by 675 ships in Rotterdam.",
+    "seconds": 6.2,
+    "tool_calls": 2,
+    "turns": 3,
+    "sql": [],
+    "error": false,
+    "model": "claude-sonnet-5-5",
+    "api_s": 2.5,
+    "claude_s": 4.7,
+    "usage": {
+      "input_tokens": 4,
+      "cache_creation_input_tokens": 1811,
+      "cache_read_input_tokens": 10219,
+      "output_tokens": 253
+    },
+    "cost_usd": 0.0108039,
+    "id": 13,
+    "question": "Do ships stay longer in Hamburg or in Rotterdam, and by how many hours (median)?",
+    "expected": "Hamburg: 11.2 h vs Rotterdam 9.0 h median, so 2.2 h longer in Hamburg (seagoing ships).",
+    "correct": true
+  },
+  {
+    "answer": "Hamburg Airport (EDDH) is busier on weekdays. On the 6 fully covered weekdays it averaged **about 188.2 jet-speed arrivals per day**, compared with **172.0 per day** on the 5 fully covered weekend days, so about 16 more flights (roughly 9%) on a weekday. I only counted days with 100% data coverage (2026-09-26 to 10-04, 10-23 and 10-24); adding 10-25 at 99% coverage would make the weekend average 172.7, and the result stays the same.",
+    "seconds": 10.0,
+    "tool_calls": 3,
+    "turns": 4,
+    "sql": [
+      "SELECT h.day, d.is_weekend, h.eddh_arrivals, h.sky_coverage FROM bi.hamburg_daily h JOIN bi.dim_date d USING(day) ORDER BY h.day"
+    ],
+    "error": false,
+    "model": "claude-sonnet-5-5",
+    "api_s": 6.2,
+    "claude_s": 8.8,
+    "usage": {
+      "input_tokens": 8,
+      "cache_creation_input_tokens": 4611,
+      "cache_read_input_tokens": 26483,
+      "output_tokens": 657
+    },
+    "cost_usd": 0.027678300000000003,
+    "id": 14,
+    "question": "Is Hamburg Airport busier on weekdays or at weekends? Use only days with complete data collection and give the average arrivals per day for both.",
+    "expected": "Weekdays: 188.2 jet-speed arrivals per day (6 days) vs weekends 172.0 (5 days).",
+    "correct": true
+  },
+  {
+    "answer": "In the Port of Hamburg (DEHAM), **tugs** stay the longest of the ship kinds with at least 50 visits. Their median stay is **33.3 hours** over 101 port calls by 23 ships. Next are cargo ships at 11.8 h (486 calls) and the \"other\" category at 10.5 h (92 calls), against a port-wide median of 11.2 h; these figures count seagoing port calls only.",
+    "seconds": 6.7,
+    "tool_calls": 1,
+    "turns": 2,
+    "sql": [],
+    "error": false,
+    "model": "claude-sonnet-5-5",
+    "api_s": 3.0,
+    "claude_s": 5.5,
+    "usage": {
+      "input_tokens": 4,
+      "cache_creation_input_tokens": 1288,
+      "cache_read_input_tokens": 10221,
+      "output_tokens": 282
+    },
+    "cost_usd": 0.009002099999999999,
+    "id": 15,
+    "question": "Which kind of ship stays longest in the Port of Hamburg, among kinds with at least 50 visits?",
+    "expected": "Tugs either way. Seagoing calls only: 33.3 h median (101 calls); all calls: 12.0 h (192 complete calls). Question did not say 'seagoing' - ambiguous, both definitions accepted (2026-11-28).",
+    "correct": true
+  }
+]
