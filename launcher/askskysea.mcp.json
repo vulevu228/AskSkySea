@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "askskysea": {
+      "type": "stdio",
+      "command": "V:\\Projects\\GitHub-Projects\\AskSkySea\\.venv\\Scripts\\python.exe",
+      "args": ["V:\\Projects\\GitHub-Projects\\AskSkySea\\roundB\\server_b.py"],
+      "env": { "ASKSKYSEA_SCHEMA_HINT": "1" }
+    }
+  }
+}
