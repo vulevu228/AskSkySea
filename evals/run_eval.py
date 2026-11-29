@@ -22,9 +22,19 @@ from pathlib import Path
 HERE = Path(__file__).parent
 PROJECT = HERE.parent
 PY = PROJECT / ".venv" / "Scripts" / "python.exe"
-TOOLS = ["mcp__askskysea"]  # every tool of the askskysea server (3 in round A, 8 in round B)
-# Which server file to test: round A = server.py, round B = roundB\server_b.py
-SERVER = PROJECT / (sys.argv[2] if len(sys.argv) > 2 else "server.py")
+# Which server to test: round A = server.py, round B = roundB\server_b.py,
+# or the word "dbhub" = the ready-made DBHub 1.6.1 server (readymade/dbhub.toml, same agent_ro login)
+SERVER_ARG = sys.argv[2] if len(sys.argv) > 2 else "server.py"
+READYMADE = PROJECT / "readymade"
+if SERVER_ARG == "dbhub":
+    SERVER_NAME = "dbhub"
+    SERVER_CFG = {"type": "stdio", "command": "node",
+                  "args": [str(READYMADE / "node_modules" / "@bytebase" / "dbhub" / "dist" / "index.js"),
+                           "--transport", "stdio", "--config", str(READYMADE / "dbhub.toml")]}
+else:
+    SERVER_NAME = "askskysea"
+    SERVER_CFG = {"type": "stdio", "command": str(PY), "args": [str(PROJECT / SERVER_ARG)]}
+TOOLS = [f"mcp__{SERVER_NAME}"]  # every tool of the tested server
 CLAUDE = shutil.which("claude") or "claude"
 # No newlines anywhere in the prompt: claude is a .CMD file, so Windows runs it via
 # cmd.exe, and cmd.exe cuts the command line at the first newline (Round A bug, 2026-11-28).
@@ -77,8 +87,7 @@ def main() -> None:
     out_dir.mkdir(exist_ok=True)
     workdir = Path(tempfile.mkdtemp(prefix="askskysea_eval_"))
     mcp_config = workdir / "mcp.json"
-    mcp_config.write_text(json.dumps({"mcpServers": {"askskysea": {
-        "type": "stdio", "command": str(PY), "args": [str(SERVER)]}}}), encoding="utf-8")
+    mcp_config.write_text(json.dumps({"mcpServers": {SERVER_NAME: SERVER_CFG}}), encoding="utf-8")
 
     out_file = out_dir / f"round_{label}.json"
     # Resume: keep answers already saved for this round label, ask only the rest

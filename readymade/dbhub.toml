@@ -1,0 +1,16 @@
+# Ready-made comparison server: DBHub 1.6.1 (Bytebase, MIT) over skysea.
+# Same database login as our own servers (agent_ro: read only, 10 s timeout) - no password here,
+# node-postgres reads it from %APPDATA%\postgresql\pgpass.conf.
+[[sources]]
+id = "skysea"
+dsn = "postgres://agent_ro@localhost:5432/skysea?sslmode=disable"
+
+[[tools]]
+name = "execute_sql"
+source = "skysea"
+readonly = true
+max_rows = 200
+
+[[tools]]
+name = "search_objects"
+source = "skysea"

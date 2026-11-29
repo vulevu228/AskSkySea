@@ -1,0 +1,153 @@
+[
+  {
+    "answer": "Chicago O'Hare International (KORD / ORD) has the highest average, with about 1,266 arrivals per day (26,587 in total) across the 21 days of data between 2026-09-22 and 2026-10-25. Next are Atlanta (KATL / ATL) at about 1,052 per day and Dallas Fort Worth (KDFW / DFW) at about 1,023. These counts include both jet and slower traffic, and they come from OpenSky flight reconstructions, so they may run a little lower than official airport figures.",
+    "seconds": 17.5,
+    "tool_calls": 3,
+    "turns": 4,
+    "sql": [
+      "WITH d AS (SELECT airport, iata, name, country, day, SUM(arrivals) arr FROM gold.opensky_airport_traffic GROUP BY 1,2,3,4,5),\nnd AS (SELECT COUNT(DISTINCT day) n, MIN(day) mn, MAX(day) mx FROM gold.opensky_airport_traffic)\nSELECT airport, iata, name, country, COUNT(*) days, SUM(arr) total, ROUND(AVG(arr),1) avg_per_active_day, ROUND(SUM(arr)::numeric/(SELECT n FROM nd),1) avg_all_days, (SELECT n FROM nd) n_days, (SELECT mn FROM nd), (SELECT mx FROM nd)\nFROM d GROUP BY 1,2,3,4 ORDER BY avg_all_days DESC LIMIT 5;"
+    ],
+    "error": false,
+    "id": 1,
+    "question": "Which airport has the highest average number of arrivals per day?",
+    "expected": "KORD Chicago O'Hare, 1195.1 arrivals per day",
+    "correct": false
+  },
+  {
+    "answer": "Frankfurt Main (EDDF/FRA) has the most arrivals of any German airport, averaging about **615 per day** (12,913 arrivals over 21 days of data between 22 Sep and 25 Oct 2026; the data has gaps, so those 21 days aren't consecutive). Munich (EDDM/MUC) is second at about 428 per day, and Berlin Brandenburg (EDDB/BER) is third at about 269. These counts come from OpenSky flights rebuilt from position snapshots, so they're estimates rather than official airport figures.",
+    "seconds": 17.8,
+    "tool_calls": 3,
+    "turns": 4,
+    "sql": [
+      "select column_name, data_type from information_schema.columns where table_schema='gold' and table_name in ('opensky_airport_traffic','airports') order by table_name, ordinal_position",
+      "with d as (select airport, iata, name, day, sum(arrivals) arr from gold.opensky_airport_traffic where country='DE' group by 1,2,3,4),\nnd as (select count(distinct day) n, min(day) mn, max(day) mx from gold.opensky_airport_traffic)\nselect airport, iata, name, sum(arr) total, count(*) days_seen, round(avg(arr),1) avg_seen, round(sum(arr)::numeric/(select n from nd),1) avg_all, (select n from nd) n, (select mn from nd), (select mx from nd)\nfrom d group by 1,2,3 order by total desc limit 5"
+    ],
+    "error": false,
+    "id": 2,
+    "question": "Which German airport has the most arrivals per day on average, and how many?",
+    "expected": "EDDF Frankfurt, 591.5 arrivals per day (592 rounded is fine)",
+    "correct": false
+  },
+  {
+    "answer": "Piraeus (GRPIR, Greece) had the most port calls by seagoing ships (those with a valid IMO number): 6,245 calls by 787 different ships between 25 Sep and 25 Oct 2026. That's about twice the next ports, Singapore (SGSIN, 3,070 calls) and Rotterdam (NLRTM, 2,825). Piraeus averages about 8 calls per ship, which suggests frequent ferry trips drive its lead, while Singapore had the most different ships (1,051).",
+    "seconds": 18.3,
+    "tool_calls": 3,
+    "turns": 4,
+    "sql": [
+      "select column_name, data_type, col_description('gold.ais_port_traffic'::regclass, ordinal_position) from information_schema.columns where table_schema='gold' and table_name='ais_port_traffic'; select column_name, col_description('gold.ais_port_calls'::regclass, ordinal_position) from information_schema.columns where table_schema='gold' and table_name='ais_port_calls';",
+      "select locode, port_name, country, count(*) calls, count(distinct mmsi) ships from gold.ais_port_calls where is_seagoing and locode is not null group by 1,2,3 order by calls desc limit 5; select min(arrival), max(departure) from gold.ais_port_calls;"
+    ],
+    "error": false,
+    "id": 3,
+    "question": "Which port had the most port calls by seagoing ships?",
+    "expected": "Piraeus (GRPIR), 6245 calls - NOT Singapore, which is world rank 1 by number of ships",
+    "correct": true
+  },
+  {
+    "answer": "Hamburg (UN/LOCODE **DEHAM**, Germany) has **974 port calls by seagoing ships**, made by 313 different vessels, and the **median stay is 11.75 hours**. 103 of those calls are cut off at the start or end of the data window, so their real stays may be longer than recorded. This is from `gold.ais_port_calls` filtered on `is_seagoing`.",
+    "seconds": 19.5,
+    "tool_calls": 4,
+    "turns": 5,
+    "sql": [
+      "select column_name, data_type from information_schema.columns where table_schema='gold' and table_name in ('ais_port_calls','ais_port_traffic','ports') order by table_name, ordinal_position;\nselect * from gold.ports where name ilike '%hamburg%';",
+      "select table_name, column_name, data_type from information_schema.columns where table_schema='gold' and table_name in ('ais_port_calls','ais_port_traffic','ports') order by table_name, ordinal_position;",
+      "select locode, port_name, country, count(*) calls, count(distinct mmsi) ships, percentile_cont(0.5) within group (order by duration_h) median_h, sum(is_truncated::int) trunc from gold.ais_port_calls where port_name ilike '%hamburg%' and is_seagoing group by 1,2,3;"
+    ],
+    "error": false,
+    "id": 4,
+    "question": "How many port calls by seagoing ships were recorded in Hamburg, and what is the median stay in hours?",
+    "expected": "974 calls, median stay 11.2 hours",
+    "correct": false
+  },
+  {
+    "answer": "I found 131 port calls by seagoing tankers in Hamburg (UN/LOCODE DEHAM), made by 51 different ships, with a median stay of 7.8 hours. Tankers not marked as seagoing made another 443 calls (48 ships), so if you count every tanker the total is 574. These numbers come from the `gold.ais_port_traffic` summary table.",
+    "seconds": 19.4,
+    "tool_calls": 4,
+    "turns": 5,
+    "sql": [
+      "select column_name, data_type from information_schema.columns where table_schema='gold' and table_name in ('ais_port_traffic','ports') order by table_name, ordinal_position;\nselect * from gold.ports where name ilike '%hamburg%';",
+      "select table_name, column_name, data_type from information_schema.columns where table_schema='gold' and table_name in ('ais_port_traffic','ports') order by table_name, ordinal_position;",
+      "select * from gold.ais_port_traffic where port_name ilike '%hamburg%' order by locode, ship_category, is_seagoing;"
+    ],
+    "error": false,
+    "id": 5,
+    "question": "How many port calls by seagoing tankers were recorded in Hamburg?",
+    "expected": "131 calls",
+    "correct": true
+  },
+  {
+    "answer": "**275 distinct aircraft** squawked 7700 (general emergency). I counted unique ICAO24 transponder addresses, and `gold.opensky_emergencies` and `bi.emergencies` give the same result. Those aircraft account for 279 emergency episodes because three of them squawked 7700 more than once: a085ed three times (ABX3139, ABX3134, ABX3175), a8d4cc twice (UAL2746, UAL654) and ac7686 twice (SWA3608, SWA2271).",
+    "seconds": 20.4,
+    "tool_calls": 4,
+    "turns": 5,
+    "sql": [
+      "SELECT column_name, table_schema, table_name FROM information_schema.columns WHERE (table_schema,table_name) IN (('bi','emergencies'),('gold','opensky_emergencies')) ORDER BY 2,3;",
+      "SELECT 'bi' src, count(*) eps, count(DISTINCT icao24) ac, count(DISTINCT lower(trim(icao24))) ac_norm, count(DISTINCT callsign) cs FROM bi.emergencies WHERE trim(squawk)='7700'\nUNION ALL SELECT 'gold', count(*), count(DISTINCT icao24), count(DISTINCT lower(trim(icao24))), count(DISTINCT callsign) FROM gold.opensky_emergencies WHERE trim(squawk)='7700';\nSELECT DISTINCT squawk, emergency_type FROM gold.opensky_emergencies;",
+      "SELECT icao24, count(*), string_agg(callsign, ', ') FROM gold.opensky_emergencies WHERE squawk='7700' GROUP BY icao24 HAVING count(*)>1 OR icao24 IS NULL;"
+    ],
+    "error": false,
+    "id": 6,
+    "question": "How many different aircraft squawked 7700 (general emergency)?",
+    "expected": "275 aircraft (in 279 episodes)",
+    "correct": true
+  },
+  {
+    "answer": "The highest confirmed altitude reached by an aircraft, not counting balloons, was **60,000 ft (18,288 m)**, flown by callsign **NASA806** (transponder `aaf954`, registered in the United States). It reached that height on two flights, on 2026-10-05 and 2026-10-06. The next highest aircraft was VGX02 at 52,600 ft, and every balloon above it was higher still, topping out with N372NA at 85,500 ft.",
+    "seconds": 21.5,
+    "tool_calls": 5,
+    "turns": 6,
+    "sql": [
+      "SELECT * FROM gold.opensky_altitude_top ORDER BY max_alt_confirmed DESC LIMIT 15",
+      "SELECT kind, icao24, callsign, origin_country, max_alt_confirmed, max_alt_confirmed_ft, max_alt, median_velocity, start FROM gold.opensky_altitude_top WHERE kind <> 'balloon' ORDER BY max_alt_confirmed DESC LIMIT 5"
+    ],
+    "error": false,
+    "id": 7,
+    "question": "What is the highest confirmed altitude reached by an aircraft (not a balloon), in feet, and what was its callsign?",
+    "expected": "NASA806, 60000 ft (18288 m)",
+    "correct": true
+  },
+  {
+    "answer": "The busiest route was Melbourne (YMML) to Sydney Kingsford Smith (YSSY), with 1,216 flights from Melbourne to Sydney and 1,211 back, or 2,427 in total, between 22 Sep and 25 Oct 2026. Second was Phoenix Sky Harbor (KPHX) to Mesa Gateway (KIWA) with 2,221 flights, but those two airports are close together, so that number probably includes local or misassigned flights rather than real trips between them. These counts only cover flights where both ends could be identified (about 613k of 3.2M), so actual totals are higher.",
+    "seconds": 24.6,
+    "tool_calls": 3,
+    "turns": 4,
+    "sql": [
+      "SELECT f.dep_airport, f.arr_airport, count(*) n, a1.name dn, a2.name an\nFROM gold.opensky_flights f\nLEFT JOIN gold.airports a1 ON a1.airport=f.dep_airport\nLEFT JOIN gold.airports a2 ON a2.airport=f.arr_airport\nWHERE f.dep_airport IS NOT NULL AND f.arr_airport IS NOT NULL AND f.dep_airport<>f.arr_airport\nGROUP BY 1,2,4,5 ORDER BY n DESC LIMIT 6;\nSELECT least(dep_airport,arr_airport) a, greatest(dep_airport,arr_airport) b, count(*) n\nFROM gold.opensky_flights WHERE dep_airport IS NOT NULL AND arr_airport IS NOT NULL AND dep_airport<>arr_airport\nGROUP BY 1,2 ORDER BY n DESC LIMIT 3;\nSELECT min(start), max(\"end\"), count(*) FILTER (WHERE dep_airport IS NOT NULL AND arr_airport IS NOT NULL AND dep_airport<>arr_airport) FROM gold.opensky_flights;"
+    ],
+    "error": false,
+    "id": 8,
+    "question": "Which route between two airports had the most flights?",
+    "expected": "YMML Melbourne -> YSSY Sydney, 1214 flights",
+    "correct": false
+  },
+  {
+    "answer": "Hamburg Helmut Schmidt Airport (EDDH/HAM) had its most arrivals on **2 October 2026**: **220** (192 jet-speed and 28 non-jet). The next two days were almost the same, with 219 on 23 Oct and 218 on 7 Oct. The data covers only 21 days between 22 Sep and 25 Oct 2026, and the source only sampled aircraft positions every 5–10 minutes, so these figures are approximate rather than official airport statistics.",
+    "seconds": 18.5,
+    "tool_calls": 3,
+    "turns": 4,
+    "sql": [
+      "SELECT column_name FROM information_schema.columns WHERE table_schema='gold' AND table_name='opensky_airport_traffic'; SELECT * FROM gold.airports WHERE name ILIKE '%hamburg%';",
+      "SELECT day, SUM(arrivals) arr, SUM(departures) dep, string_agg(is_jet_speed::text||':'||arrivals, ', ') split FROM gold.opensky_airport_traffic WHERE airport='EDDH' GROUP BY day ORDER BY arr DESC LIMIT 5; SELECT min(day), max(day), count(distinct day) FROM gold.opensky_airport_traffic WHERE airport='EDDH';"
+    ],
+    "error": false,
+    "id": 9,
+    "question": "On which day did Hamburg Airport have the most arrivals, and how many?",
+    "expected": "Tie: 2026-10-09 and 2026-10-23, 197 arrivals each (jet-speed flights, as in bi.hamburg_daily)",
+    "correct": false
+  },
+  {
+    "answer": "The most common known type is the **C172 (Cessna 172)**, with **8,928** aircraft seen out of 166,642. I left out the placeholder code UNKN, which covers 27,573 aircraft whose type wasn't identified. The next most common are the P28A (Piper Archer, 5,769) and the B738 (Boeing 737-800, 4,448); the type table lists the C172's maker as \"AVIONES COLOMBIA\", a licensed builder, rather than Cessna.",
+    "seconds": 21.9,
+    "tool_calls": 4,
+    "turns": 5,
+    "sql": [
+      "select table_name, column_name, data_type from information_schema.columns where table_schema='gold' and table_name in ('aircraft','aircraft_types','opensky_flights') order by table_name, ordinal_position",
+      "select a.typecode, count(*) n, count(distinct a.icao24) d, max(t.model_name) model, max(t.manufacturer) mfr, max(t.aircraft_seen) seen from gold.aircraft a left join gold.aircraft_types t using(typecode) where a.typecode is not null and a.typecode<>'' group by 1 order by 2 desc limit 5;\nselect count(*), count(distinct icao24), count(typecode) from gold.aircraft;\nselect typecode, model_name, manufacturer, aircraft_seen from gold.aircraft_types order by aircraft_seen desc nulls last limit 5;"
+    ],
+    "error": false,
+    "id": 10,
+    "question": "What is the most common known aircraft type among the aircraft seen, and how many aircraft of that type?",
+    "expected": "C172 Cessna 172, 8928 aircraft (UNKN 'Unknown type' 27573 does not count)",
+    "correct": true
+  }
+]

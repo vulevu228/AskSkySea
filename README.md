@@ -63,6 +63,39 @@ Findings:
 Limits: one run per question, so seconds carry roughly +/-3 s noise; round B's tools were designed after
 seeing the 10 base questions (the 5 hard questions were not used for tool design).
 
+### Ready-made server for comparison (2026-11-29)
+
+Same 15 questions, same runner, same `agent_ro` login, but with **DBHub 1.6.1** (Bytebase, MIT, `npm`)
+instead of my server: 2 generic tools (`execute_sql` read-only, `search_objects`), no server instructions.
+Config `readymade/dbhub.toml` (no password); run `evals\run_eval.py R dbhub questions.json`.
+
+| All 15 questions | Correct (graded by hand) | Seconds / question | Tool calls / question |
+|---|---|---|---|
+| R: DBHub (ready-made) | **7/15** + 2 partly right | 21.1 | 3.7 |
+| A: my 3 generic tools | 15/15 | 19.4 | 4.3 |
+| B: my 8 tools + descriptions | 15/15 | **12.2** | **1.9** |
+
+- DBHub's SQL was fine; it used **other definitions**: all traffic instead of jet-speed flights (Q1, Q2,
+  Q8, Q9, Q14), a looser "complete day" (Q11), the registry free text for manufacturers (Q12: 156, not
+  201), cut-off stays kept in the median (Q4: 11.75 h, not 11.2 h). It even said "includes jet and slower
+  traffic" - it just did not know that this project excludes them.
+- Probable reason (not proven): my server's instructions tell the agent to read the table comments, and
+  `list_tables` returns them; DBHub ran with the same comments in the database but has no such hint.
+- Speed: DBHub is about as fast as my generic round A; the gain to 12.2 s comes from the specific tools.
+- Auto-score said 8/15; hand grading changed 3 answers (Q13 right despite 11.17 h rounding; Q12 + Q14
+  "passed" with the wrong figures). Details in `results/round_R*.json`.
+- DBHub's read-only mode blocked `DELETE` and `SELECT 1; DROP ...`; `agent_ro` stopped a 12 s `pg_sleep`.
+
+Takeaway: a ready-made server is quick to set up and fine for exploring; a small custom server carries
+**the project's definitions**, which is what makes the numbers right and fast.
+
+## Wire tap (deep dive A2)
+
+`tap/proxy.py` sits between Claude Code and `server_b.py` (register it in place of the server) and logs
+every JSON-RPC line, both directions, to `tap/logs/` (ignored by git). `tap/read_tap.py` prints a log as a
+timeline. First finding: on protocol 2026-07-28 the first message is `server/discover`, not `initialize`,
+and every request carries the protocol version and client info in its own `_meta`.
+
 ## Prompt injection lab (lesson 3)
 
 A fake table `lab.ship_notes` (separate schema, removable with `DROP SCHEMA lab CASCADE`) holds 9 crew

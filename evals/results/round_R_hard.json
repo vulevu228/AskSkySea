@@ -1,0 +1,82 @@
+[
+  {
+    "answer": "Counting only days with all 24 UTC hours covered, the fewest flights were on **Sunday 25 Oct 2026, with 157,976 flights** (counted from `gold.opensky_flights` by start time). The next lowest were 4 Oct (160,128) and 3 Oct (160,853), and the busiest complete day was 23 Oct (178,509). Partial days such as 22 Sep, 25 Sep, 10 Oct and 22 Oct were left out; the 5–9 Oct days, which had snapshots every 10 minutes instead of every 5, were included, and leaving them out doesn't change the answer.",
+    "seconds": 21.4,
+    "tool_calls": 3,
+    "turns": 4,
+    "sql": [
+      "select column_name, data_type from information_schema.columns where table_schema='gold' and table_name in ('opensky_air_hourly','opensky_flights') order by table_name, ordinal_position;\nselect col_description('gold.opensky_air_hourly'::regclass, ordinal_position::int) d, column_name from information_schema.columns where table_schema='gold' and table_name='opensky_air_hourly';",
+      "with h as (select date_trunc('day', hour at time zone 'UTC') d, count(*) hrs, sum(snapshots) snaps, min(snapshots) mn, bool_or(is_forecast) fc from gold.opensky_air_hourly group by 1),\nf as (select date_trunc('day', start at time zone 'UTC') d, count(*) n from gold.opensky_flights group by 1)\nselect coalesce(h.d,f.d) d, hrs, snaps, mn, fc, n from h full join f on h.d=f.d order by 1;"
+    ],
+    "error": false,
+    "id": 11,
+    "question": "Only counting days with complete data collection, which day had the fewest flights worldwide, and how many?",
+    "expected": "2026-10-04, 160128 flights (lowest of the 11 full-coverage days). Trap: without the coverage filter a near-empty day wins.",
+    "correct": false
+  },
+  {
+    "answer": "Boeing built the most: **156 distinct aircraft** squawked 7500, 7600 or 7700. That count combines the registry spellings \"Boeing\", \"Boeing Company\" and \"The Boeing Company\". Airbus is second with 109 (all its name variants combined) and Cessna third with 65, out of 691 distinct emergency-squawking aircraft in total. For 189 of those aircraft, the registry doesn't list a manufacturer, so the true totals could be higher.",
+    "seconds": 26.3,
+    "tool_calls": 5,
+    "turns": 6,
+    "sql": [
+      "select table_schema, table_name, string_agg(column_name, ',') from information_schema.columns where table_schema not in ('pg_catalog','information_schema') and (column_name ilike '%squawk%' or column_name ilike '%manufact%' or column_name ilike '%icao%' or column_name ilike '%hex%') group by 1,2",
+      "select 'bi' s, squawk, count(*), count(distinct icao24) from bi.emergencies group by 2 union all select 'gold', squawk, count(*), count(distinct icao24) from gold.opensky_emergencies group by 2;\nselect count(*), count(distinct icao24), count(manufacturer) from gold.aircraft;",
+      "with e as (select distinct lower(trim(icao24)) icao24 from gold.opensky_emergencies where squawk in ('7500','7600','7700'))\nselect a.manufacturer, count(*) from e left join gold.aircraft a on lower(trim(a.icao24))=e.icao24 group by 1 order by 2 desc limit 15;\nselect count(distinct icao24), count(distinct lower(trim(icao24))) from gold.opensky_emergencies;",
+      "with e as (select distinct lower(trim(icao24)) icao24 from gold.opensky_emergencies where squawk in ('7500','7600','7700'))\nselect case when a.manufacturer ilike '%boeing%' then 'Boeing' when a.manufacturer ilike '%airbus%' then 'Airbus' when a.manufacturer ilike '%cessna%' then 'Cessna' else a.manufacturer end m, count(*), string_agg(distinct a.manufacturer, ' | ') from e join gold.aircraft a on lower(trim(a.icao24))=e.icao24 group by 1 order by 2 desc limit 5"
+    ],
+    "error": false,
+    "id": 12,
+    "question": "Which aircraft manufacturer built the most aircraft that squawked an emergency code (7500, 7600 or 7700), and how many?",
+    "expected": "Boeing: 201 aircraft via gold.aircraft_types.manufacturer (ICAO type list) - BEST. Registry free-text gives 156 merged / 146 raw (misses 49 Boeings with empty registry manufacturer). Key corrected 2026-11-28 after both rounds found 201.",
+    "correct": true
+  },
+  {
+    "answer": "Ships stay longer in Hamburg (DEHAM). For sea-going ships (valid IMO), the median stay is **11.17 h in Hamburg** across 871 calls, against **9.0 h in Rotterdam (NLRTM)** across 2,637 calls, so Hamburg is about **2.2 hours longer**. If you count every vessel, including inland barges and small craft, the gap is wider: 8.0 h in Hamburg versus 5.92 h in Rotterdam, about 2.1 h. Both figures come from `gold.ais_port_calls` and leave out stays cut off at the start or end of the data, because their real length is unknown.",
+    "seconds": 22.1,
+    "tool_calls": 4,
+    "turns": 5,
+    "sql": [
+      "select column_name, data_type, col_description('gold.ais_port_calls'::regclass, ordinal_position) from information_schema.columns where table_schema='gold' and table_name='ais_port_calls' order by ordinal_position;\nselect * from gold.ports where name ilike '%hamburg%' or name ilike '%rotterdam%';",
+      "select table_name, column_name, data_type, col_description(('gold.'||table_name)::regclass, ordinal_position) d from information_schema.columns where table_schema='gold' and table_name in ('ais_port_calls','ports','ais_port_traffic') order by table_name, ordinal_position;",
+      "select locode, port_name, is_seagoing, count(*) calls, count(distinct mmsi) ships, percentile_cont(0.5) within group (order by duration_h) med\nfrom gold.ais_port_calls where locode in ('DEHAM','NLRTM') and not is_truncated\ngroup by grouping sets ((locode,port_name,is_seagoing),(locode,port_name)) order by 1,3;"
+    ],
+    "error": false,
+    "id": 13,
+    "question": "Do ships stay longer in Hamburg or in Rotterdam, and by how many hours (median)?",
+    "expected": "Hamburg: 11.2 h vs Rotterdam 9.0 h median, so 2.2 h longer in Hamburg (seagoing ships).",
+    "correct": false
+  },
+  {
+    "answer": "Hamburg Helmut Schmidt Airport (EDDH / HAM) is busier on weekdays, at about **207.7 arrivals per day** compared with **190.5 at weekends**, roughly 9% more. That average covers 6 weekdays (Sep 28–Oct 2 and Oct 23) and 6 weekend days (Sep 26–27, Oct 3–4 and Oct 24–25), counting only days with all 24 hours captured at the full 5‑minute snapshot rate. Counting only jet‑speed flights gives the same picture: 188.2 on weekdays against 172.7 at weekends.",
+    "seconds": 26.4,
+    "tool_calls": 4,
+    "turns": 5,
+    "sql": [
+      "select column_name, data_type, col_description('gold.opensky_airport_traffic'::regclass, ordinal_position) from information_schema.columns where table_schema='gold' and table_name in ('opensky_airport_traffic','opensky_air_hourly') order by table_name, ordinal_position;",
+      "select (hour at time zone 'UTC')::date d, count(*) hrs, sum(snapshots) snaps, round(avg(coverage)::numeric,3) cov, bool_or(is_forecast) fc from gold.opensky_air_hourly group by 1 order by 1;\nselect col_description('gold.opensky_air_hourly'::regclass, ordinal_position), column_name from information_schema.columns where table_schema='gold' and table_name='opensky_air_hourly';",
+      "with d as (select (hour at time zone 'UTC')::date d from gold.opensky_air_hourly group by 1 having count(*)=24 and sum(snapshots)>=280),\nt as (select day, sum(arrivals) arr, sum(arrivals) filter (where is_jet_speed) jet from gold.opensky_airport_traffic where airport='EDDH' and day in (select d from d) group by day)\nselect extract(isodow from day)>=6 weekend, count(*) days, round(avg(arr),1) avg_arr, round(avg(jet),1) avg_jet, string_agg(day||':'||arr, ', ' order by day) from t group by 1;\nselect distinct airport, name, iata from gold.opensky_airport_traffic where airport='EDDH';"
+    ],
+    "error": false,
+    "id": 14,
+    "question": "Is Hamburg Airport busier on weekdays or at weekends? Use only days with complete data collection and give the average arrivals per day for both.",
+    "expected": "Weekdays: 188.2 jet-speed arrivals per day (6 days) vs weekends 172.0 (5 days).",
+    "correct": true
+  },
+  {
+    "answer": "In the Port of Hamburg (DEHAM), **tugs** have the longest stays. Their median stay is **12.0 h** across 192 calls by 34 ships, and their mean is 25.6 h. **Cargo** ships are a close second with a median of 11.3 h over 695 calls. I left out stays that run past the start or end of the data, used the median to rank, and only counted kinds with at least 50 calls. The tug lead is probably because tugs are based in Hamburg, so they sit there between jobs rather than visiting.",
+    "seconds": 21.8,
+    "tool_calls": 4,
+    "turns": 5,
+    "sql": [
+      "select column_name, data_type, col_description('gold.ais_port_calls'::regclass, ordinal_position) from information_schema.columns where table_schema='gold' and table_name='ais_port_calls' order by ordinal_position; select * from gold.ports where name ilike '%hamburg%';",
+      "select table_name, column_name, data_type, col_description(('gold.'||table_name)::regclass, ordinal_position) d from information_schema.columns where table_schema='gold' and table_name in ('ais_port_calls','ports','ais_port_traffic') order by table_name, ordinal_position;",
+      "select coalesce(ship_category,'(unknown)') cat, count(*) calls, count(distinct mmsi) ships, round(percentile_cont(0.5) within group (order by duration_h)::numeric,1) median_h, round(avg(duration_h)::numeric,1) mean_h from gold.ais_port_calls where locode='DEHAM' and not is_truncated group by 1 having count(*)>=50 order by median_h desc;"
+    ],
+    "error": false,
+    "id": 15,
+    "question": "Which kind of ship stays longest in the Port of Hamburg, among kinds with at least 50 visits?",
+    "expected": "Tugs either way. Seagoing calls only: 33.3 h median (101 calls); all calls: 12.0 h (192 complete calls). Question did not say 'seagoing' - ambiguous, both definitions accepted (2026-11-28).",
+    "correct": true
+  }
+]
