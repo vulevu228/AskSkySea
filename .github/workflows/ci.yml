@@ -1,0 +1,22 @@
+# AskSkySea: on every push and pull request, the MCP server checks that need no database and no AI
+# (SQL guardrail, untrusted-text guard, server starts + lists its 9 tools). Evals stay local.
+name: CI
+on:
+  push:
+  pull_request:
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt pytest
+      - name: MCP server tests (no database, no AI)
+        run: python -m pytest -q tests/
