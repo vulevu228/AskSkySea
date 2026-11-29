@@ -170,3 +170,10 @@ claude mcp add --scope user --transport http askskysea-http http://127.0.0.1:880
 ```
 
 Needs the `skysea` database and the `agent_ro` role (see the safety table).
+
+**Two databases.** `skysea` is the frozen eval benchmark (2026-09-22..10-25): `run_eval.py`
+always uses it, so results stay comparable. `skysea_live` is the same pipeline rebuilt with all
+data so far (currently 2026-09-22..11-28). Pick one with the env var `ASKSKYSEA_DB` (default
+`skysea`). The period in the tool descriptions is read from `bi.coverage_daily` at start-up, so
+the model is never told a stale date range. The launcher (`launcher\askskysea.mcp.json`) uses
+`skysea_live`.

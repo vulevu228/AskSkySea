@@ -34,7 +34,29 @@ import untrusted  # prompt-injection / data-poisoning defences (roundB/untrusted
 
 # --- settings -----------------------------------------------------------
 # No password here: libpq reads it from %APPDATA%\postgresql\pgpass.conf
-DSN = "host=localhost port=5432 dbname=skysea user=agent_ro application_name=askskysea"
+# Which database: skysea = frozen eval benchmark (2026-09-22..10-25, all eval results use it);
+# skysea_live = every collected day (ASKSKYSEA_DB=skysea_live, built 2026-11-29).
+DB = os.environ.get("ASKSKYSEA_DB", "skysea")
+DSN = f"host=localhost port=5432 dbname={DB} user=agent_ro application_name=askskysea"
+
+
+def _period() -> tuple[str, str]:
+    """First and last UTC day in the data, read once at start-up (texts below quote it)."""
+    try:
+        with psycopg.connect(DSN) as conn:
+            lo, hi = conn.execute("SELECT min(day), max(day) FROM bi.coverage_daily").fetchone()
+            return str(lo), str(hi)
+    except psycopg.Error:
+        return "2026-09-22", "2026-10-25"  # database down: the frozen period, so the server still starts
+
+
+P_FROM, P_TO = _period()
+
+
+def _period_doc(fn):
+    """Put the real period into a tool's description ({P_FROM} / {P_TO_SHORT} placeholders)."""
+    fn.__doc__ = fn.__doc__.replace("{P_FROM}", P_FROM).replace("{P_TO_SHORT}", P_TO[5:])
+    return fn
 # Extra schemas only for lessons, e.g. ASKSKYSEA_EXTRA_SCHEMAS=lab (prompt-injection lab)
 ALLOWED_SCHEMAS = {"gold", "bi"} | {s for s in os.environ.get("ASKSKYSEA_EXTRA_SCHEMAS", "").split(",") if s}
 MAX_ROWS = 200
@@ -221,10 +243,11 @@ def _run_fixed(query, params: tuple = ()) -> str:
 
 
 @server.tool()
+@_period_doc
 def airport_ranking(country: str | None = None,
                     order_by: Literal["arrivals_per_day", "arrivals", "departures"] = "arrivals_per_day",
                     n: int = 10) -> str:
-    """Busiest airports by JET-SPEED flights over the whole period (2026-09-22..10-25, UTC).
+    """Busiest airports by JET-SPEED flights over the whole period ({P_FROM}..{P_TO_SHORT}, UTC).
     country = ISO 2-letter code (DE, US...) or empty for the world. Returns top n (max 50)."""
     q = pgsql.SQL("SELECT airport, name, country, arrivals, departures, arrivals_per_day, days_seen "
                   "FROM bi.airport_ranking WHERE (%s::text IS NULL OR country = %s) "
@@ -312,7 +335,7 @@ def data_dictionary() -> str:
         """,
         (sorted(ALLOWED_SCHEMAS),),
     )
-    parts = ["# skysea data dictionary", "Data period 2026-09-22 .. 2026-10-25, all timestamps UTC.", ""]
+    parts = ["# skysea data dictionary", f"Data period {P_FROM} .. {P_TO}, all timestamps UTC.", ""]
     for s, t, kind, descr, cols in rows:
         parts += [f"## {s}.{t} ({kind})", descr, "", *[f"- {c}" for c in cols.split("\n")], ""]
     return "\n".join(parts)
@@ -334,7 +357,7 @@ def table_sample(schema: str, table: str) -> str:
 
 # --- Lesson 1: PROMPTS (templates the USER picks, like a slash command) ------
 @server.prompt(title="Hamburg report", description="Airport (EDDH) + port (DEHAM) report for a date range.")
-def hamburg_report(day_from: str = "2026-09-22", day_to: str = "2026-10-25") -> str:
+def hamburg_report(day_from: str = P_FROM, day_to: str = P_TO) -> str:
     return (
         f"Write a short Hamburg traffic report for {day_from} to {day_to} (UTC) using the askskysea tools.\n"
         "1. Hamburg Airport (EDDH): jet-speed arrivals and departures, busiest day (report ties).\n"
@@ -393,7 +416,7 @@ async def busiest_ports(res: Annotated[ElicitationResult[BusiestPortChoice], Res
     table = _run_fixed(q, (not c.seagoing_only, country, country, min(n, 50)))
     return (f"User chose: rank by {c.rank_by}, "
             f"{'seagoing ships only' if c.seagoing_only else 'all ships incl. inland/small craft'}. "
-            f"Period 2026-09-22..2026-10-25 UTC.\n{table}")
+            f"Period {P_FROM}..{P_TO} UTC.\n{table}")
 
 
 if __name__ == "__main__":
