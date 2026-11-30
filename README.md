@@ -4,6 +4,9 @@ An MCP server that gives an AI agent **safe, read-only access** to my local Post
 (OpenSky flights + AIS ship data, 2026-09-22 .. 2026-10-25, UTC), plus an **eval** that measures
 whether the agent's answers are correct.
 
+Built as a learning project, step by step: server and guardrails, evals, prompt-injection tests,
+MCP features (resources, prompts, elicitation, HTTP), and a small client of my own.
+
 ## How it works
 
 ```
