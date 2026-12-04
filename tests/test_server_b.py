@@ -57,5 +57,5 @@ def test_server_starts_and_lists_tools():
             return sorted(t.name for t in (await c.list_tools()).tools)
 
     assert asyncio.run(asyncio.wait_for(names(), 60)) == [
-        "airport_ranking", "busiest_ports", "describe_table", "emergency_summary", "list_tables",
+        "airport_ranking", "antenna_ships", "busiest_ports", "describe_table", "emergency_summary", "list_tables",
         "port_calls_summary", "port_ranking", "run_query", "top_days"]

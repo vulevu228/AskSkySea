@@ -361,6 +361,27 @@ def top_days(measure: Literal["eddh_arrivals", "eddh_departures", "deham_ship_ar
     return _run_fixed(q, (min(n, 50),))
 
 
+@server.tool()
+def antenna_ships(hours: int = 3) -> str:
+    """Ships heard by OUR OWN antenna (RTL-SDR on the Pi 5, Hamburg-Othmarschen) = exactly what we
+    feed to AISHub. NOT AISStream. Per UTC hour, newest first: unique_ships (distinct MMSI),
+    ships per 5-minute snapshot (avg/min/max), messages decoded, snapshots (of 12), is_complete.
+    The newest hour is usually still running (is_complete false): for "last hour" use the newest
+    COMPLETE hour. Ends with a 7-day AISHub check line (AISHub wants >= 10 vessels on average and
+    >= 90 % uptime). hours = how many hours to show (max 48). Data loaded from the Pi every 5 min."""
+    hourly = _run_fixed(
+        "SELECT hour, unique_ships, avg_ships_per_5min, min_ships_per_5min, max_ships_per_5min, "
+        "messages, snapshots, is_complete FROM bi.antenna_ais_hourly ORDER BY hour DESC LIMIT %s",
+        (max(1, min(hours, 48)),))
+    week = _run_fixed(
+        "SELECT min(snapshot_utc) AS since, max(snapshot_utc) AS latest_snapshot, count(*) AS snapshots, "
+        "round(100.0 * count(*) FILTER (WHERE ships_last5min > 0) / greatest(1, ceil(extract(epoch FROM "
+        "max(snapshot_utc) - min(snapshot_utc)) / 300) + 1), 1) AS uptime_pct, "
+        "round(avg(ships_last5min), 1) AS avg_ships_per_5min "
+        "FROM gold.antenna_ais_totals WHERE snapshot_utc > now() - interval '7 days'")
+    return hourly + "\n\nLAST 7 DAYS (uptime = snapshots with >= 1 ship / possible 5-min snapshots):\n" + week
+
+
 # --- Lesson 1: RESOURCES (reading material the user/app attaches) -----------
 # Tools are chosen by the model. Resources are chosen by the user or the app
 # (in Claude Code: type @ and pick one). They are read-only documents.
