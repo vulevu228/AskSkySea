@@ -103,11 +103,58 @@ def _schema_hint() -> str:
             + "\n".join(lines))
 
 
+# --- Lesson 6: fixed-key login for HTTP mode -----------------------------
+import hmac
+import sys
+from mcp.server.auth.provider import AccessToken
+from mcp.server.auth.settings import AuthSettings
+
+HTTP_MODE = "--http" in sys.argv
+PORT = int(os.environ.get("ASKSKYSEA_PORT", "8800"))
+
+
+def _load_http_token() -> str:
+    """Key from env ASKSKYSEA_HTTP_TOKEN, else from ~/.secrets/askskysea.env. No key -> refuse to start."""
+    tok = os.environ.get("ASKSKYSEA_HTTP_TOKEN")
+    if not tok:
+        f = Path.home() / ".secrets" / "askskysea.env"
+        if f.exists():
+            for line in f.read_text(encoding="utf-8").splitlines():
+                if line.startswith("ASKSKYSEA_HTTP_TOKEN="):
+                    tok = line.split("=", 1)[1].strip()
+    if not tok or len(tok) < 32:
+        raise SystemExit("HTTP mode needs ASKSKYSEA_HTTP_TOKEN (32+ characters). Refusing to start without a key.")
+    return tok
+
+
+class FixedKeyVerifier:
+    """Lesson 6 step 1: one secret key. Right key -> who + scopes; anything else -> None (= 401)."""
+    def __init__(self, key: str):
+        self._key = key.encode()
+
+    async def verify_token(self, token: str) -> AccessToken | None:
+        if hmac.compare_digest(token.encode(), self._key):
+            return AccessToken(token=token, client_id="emir", scopes=["askskysea"])
+        return None
+
+
+_auth_kwargs = {}
+if HTTP_MODE:
+    _auth_kwargs = dict(
+        token_verifier=FixedKeyVerifier(_load_http_token()),
+        auth=AuthSettings(
+            issuer_url=f"http://127.0.0.1:{PORT}",        # placeholder: no login server yet (step 3)
+            resource_server_url=f"http://127.0.0.1:{PORT}/mcp",
+            validate_token_resource=False,                 # our verifier checks the key itself
+            required_scopes=["askskysea"],
+        ),
+    )
+
 server = MCPServer(
     name="askskysea",
     instructions=BASE_INSTRUCTIONS + (_schema_hint() if os.environ.get("ASKSKYSEA_SCHEMA_HINT") == "1" else ""),
+    **_auth_kwargs,
 )
-
 
 # --- helpers ------------------------------------------------------------
 def _log(entry: dict) -> None:
@@ -423,7 +470,8 @@ if __name__ == "__main__":
     # Lesson 4: same server, two transports.
     #   python server_b.py          -> stdio (Claude Code starts it as a child process)
     #   python server_b.py --http   -> Streamable HTTP at http://127.0.0.1:<port>/mcp, runs on its own
-    # Host is fixed to 127.0.0.1 (this PC only): there is NO auth yet (lesson 6), so it must not
+   # Host is fixed to 127.0.0.1 (this PC only). Lesson 6: HTTP mode now requires a Bearer key
+    # (ASKSKYSEA_HTTP_TOKEN); stdio mode has no key check (it is a local pipe, not a network port).
     # listen on the LAN/Tailscale. DNS-rebinding protection (Host/Origin check) stays on (SDK default).
     import sys
     if "--http" in sys.argv:
